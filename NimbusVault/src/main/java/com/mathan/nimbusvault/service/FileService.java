@@ -2,10 +2,10 @@
 package com.mathan.nimbusvault.service;
 
 import java.io.InputStream;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -38,10 +38,9 @@ public class FileService {
         this.fileMapper = fileMapper;
     }
 
+    // Upload file
     @Transactional
-    public FileResponse uploadFile(
-            MultipartFile file,
-            UUID userId) {
+    public FileResponse uploadFile(MultipartFile file, UUID userId) {
 
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File cannot be empty");
@@ -67,8 +66,11 @@ public class FileService {
 
         String contentType = file.getContentType();
 
-        if (contentType == null || contentType.isBlank()) {
-            contentType = "application/octet-stream";
+        if (contentType == null
+                || contentType.isBlank()
+                || contentType.equalsIgnoreCase("application/octet-stream")) {
+
+            contentType = detectContentType(originalFileName);
         }
 
         try (InputStream inputStream = file.getInputStream()) {
@@ -99,6 +101,47 @@ public class FileService {
 
         return fileMapper.toResponse(savedFile);
     }
+
+    // Detect MIME type using file extension
+    private String detectContentType(String fileName) {
+
+        int lastDot = fileName.lastIndexOf('.');
+
+        if (lastDot == -1 || lastDot == fileName.length() - 1) {
+            return "application/octet-stream";
+        }
+
+        String extension = fileName.substring(lastDot + 1).toLowerCase();
+
+        return switch (extension) {
+            case "mp4" -> "video/mp4";
+            case "avi" -> "video/x-msvideo";
+            case "mov" -> "video/quicktime";
+            case "mkv" -> "video/x-matroska";
+
+            case "jpg", "jpeg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "gif" -> "image/gif";
+            case "webp" -> "image/webp";
+
+            case "pdf" -> "application/pdf";
+            case "txt" -> "text/plain";
+
+            case "doc" -> "application/msword";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+            case "xls" -> "application/vnd.ms-excel";
+            case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+            case "zip" -> "application/zip";
+            case "json" -> "application/json";
+            case "csv" -> "text/csv";
+
+            default -> "application/octet-stream";
+        };
+    }
+
+    // Get user's files with pagination
     @Transactional(readOnly = true)
     public Page<FileResponse> getUserFiles(
             UUID userId,
@@ -110,14 +153,85 @@ public class FileService {
         return files.map(fileMapper::toResponse);
     }
 
-@Transactional(readOnly = true)
-public FileResponse getFileDetails(UUID fileId, UUID userId) {
+    // Get file details
+    @Transactional(readOnly = true)
+    public FileResponse getFileDetails(UUID fileId, UUID userId) {
 
-    FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
-            .orElseThrow(() ->
-                    new IllegalArgumentException("File not found"));
+        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("File not found"));
 
-    return fileMapper.toResponse(file);
-}
+        return fileMapper.toResponse(file);
+    }
 
+    // Download file
+    @Transactional(readOnly = true)
+    public InputStream downloadFile(UUID fileId, UUID userId) {
+
+        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("File not found"));
+
+        return storageService.downloadFile(file.getObjectName());
+    }
+
+    // Delete file
+    @Transactional
+    public void deleteFile(UUID fileId, UUID userId) {
+
+        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("File not found"));
+
+        User user = file.getUser();
+
+        storageService.deleteFile(file.getObjectName());
+
+        user.setStorageUsed(user.getStorageUsed() - file.getSize());
+
+        userRepository.save(user);
+
+        fileRepository.delete(file);
+    }
+
+    // Rename file
+    @Transactional
+    public void renameFile(
+            UUID fileId,
+            UUID userId,
+            String newFileName) {
+
+        if (newFileName == null || newFileName.isBlank()) {
+            throw new IllegalArgumentException("File name cannot be empty");
+        }
+
+        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("File not found"));
+
+        file.setFileName(newFileName.trim());
+
+        fileRepository.save(file);
+    }
+
+    // Search user's files
+    @Transactional(readOnly = true)
+    public Page<FileResponse> searchUserFiles(
+            UUID userId,
+            String fileName,
+            Pageable pageable) {
+
+        if (fileName == null || fileName.isBlank()) {
+            throw new IllegalArgumentException("Search file name cannot be empty");
+        }
+
+        Page<FileEntity> files =
+                fileRepository.findByUser_IdAndFileNameContainingIgnoreCase(
+                        userId,
+                        fileName.trim(),
+                        pageable
+                );
+
+        return files.map(fileMapper::toResponse);
+    }
 }
