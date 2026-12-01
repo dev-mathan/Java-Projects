@@ -42,6 +42,13 @@ public class FileEntity {
 
     private LocalDateTime updatedAt;
 
+    // Soft delete fields
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

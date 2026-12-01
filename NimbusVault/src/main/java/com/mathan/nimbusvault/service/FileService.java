@@ -2,6 +2,7 @@
 package com.mathan.nimbusvault.service;
 
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -96,7 +97,6 @@ public class FileService {
         FileEntity savedFile = fileRepository.save(fileEntity);
 
         user.setStorageUsed(user.getStorageUsed() + fileSize);
-
         userRepository.save(user);
 
         return fileMapper.toResponse(savedFile);
@@ -118,83 +118,73 @@ public class FileService {
             case "avi" -> "video/x-msvideo";
             case "mov" -> "video/quicktime";
             case "mkv" -> "video/x-matroska";
-
             case "jpg", "jpeg" -> "image/jpeg";
             case "png" -> "image/png";
             case "gif" -> "image/gif";
             case "webp" -> "image/webp";
-
             case "pdf" -> "application/pdf";
             case "txt" -> "text/plain";
-
             case "doc" -> "application/msword";
             case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
             case "xls" -> "application/vnd.ms-excel";
             case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
             case "zip" -> "application/zip";
             case "json" -> "application/json";
             case "csv" -> "text/csv";
-
             default -> "application/octet-stream";
         };
     }
 
-    // Get user's files with pagination
+    // Get user's active files with pagination
     @Transactional(readOnly = true)
-    public Page<FileResponse> getUserFiles(
-            UUID userId,
-            Pageable pageable) {
+    public Page<FileResponse> getUserFiles(UUID userId, Pageable pageable) {
 
-        Page<FileEntity> files = fileRepository.findByUser_Id(
-                userId, pageable);
+        Page<FileEntity> files =
+                fileRepository.findByUser_IdAndIsDeletedFalse(userId, pageable);
 
         return files.map(fileMapper::toResponse);
     }
 
-    // Get file details
+    // Get active file details
     @Transactional(readOnly = true)
     public FileResponse getFileDetails(UUID fileId, UUID userId) {
 
-        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedFalse(fileId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
         return fileMapper.toResponse(file);
     }
 
-    // Download file
+    // Download active file
     @Transactional(readOnly = true)
     public InputStream downloadFile(UUID fileId, UUID userId) {
 
-        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedFalse(fileId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
         return storageService.downloadFile(file.getObjectName());
     }
 
-    // Delete file
+    // Soft delete - Move file to Trash
     @Transactional
     public void deleteFile(UUID fileId, UUID userId) {
 
-        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedFalse(fileId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
-        User user = file.getUser();
+        file.setDeleted(true);
+        file.setDeletedAt(LocalDateTime.now());
 
-        storageService.deleteFile(file.getObjectName());
-
-        user.setStorageUsed(user.getStorageUsed() - file.getSize());
-
-        userRepository.save(user);
-
-        fileRepository.delete(file);
+        fileRepository.save(file);
     }
 
-    // Rename file
+    // Rename active file
     @Transactional
     public void renameFile(
             UUID fileId,
@@ -205,7 +195,8 @@ public class FileService {
             throw new IllegalArgumentException("File name cannot be empty");
         }
 
-        FileEntity file = fileRepository.findByIdAndUser_Id(fileId, userId)
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedFalse(fileId, userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
@@ -214,7 +205,7 @@ public class FileService {
         fileRepository.save(file);
     }
 
-    // Search user's files
+    // Search user's active files
     @Transactional(readOnly = true)
     public Page<FileResponse> searchUserFiles(
             UUID userId,
@@ -222,15 +213,17 @@ public class FileService {
             Pageable pageable) {
 
         if (fileName == null || fileName.isBlank()) {
-            throw new IllegalArgumentException("Search file name cannot be empty");
+            throw new IllegalArgumentException(
+                    "Search file name cannot be empty");
         }
 
         Page<FileEntity> files =
-                fileRepository.findByUser_IdAndFileNameContainingIgnoreCase(
-                        userId,
-                        fileName.trim(),
-                        pageable
-                );
+                fileRepository
+                        .findByUser_IdAndIsDeletedFalseAndFileNameContainingIgnoreCase(
+                                userId,
+                                fileName.trim(),
+                                pageable
+                        );
 
         return files.map(fileMapper::toResponse);
     }
