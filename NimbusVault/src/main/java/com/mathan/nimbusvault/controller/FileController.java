@@ -72,7 +72,7 @@ public class FileController {
         return fileService.uploadFile(file, user.getId());
     }
 
-    // Get all files with pagination and dynamic sorting
+    // Get all active files with pagination and sorting
     @GetMapping
     public Page<FileResponse> getUserFiles(
             Authentication authentication,
@@ -83,7 +83,6 @@ public class FileController {
 
         User user = getAuthenticatedUser(authentication);
 
-        // Allow only valid sorting fields
         if (!sortBy.equals("fileName")
                 && !sortBy.equals("createdAt")
                 && !sortBy.equals("size")) {
@@ -111,6 +110,28 @@ public class FileController {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         return fileService.getUserFiles(user.getId(), pageable);
+    }
+
+    // Get deleted files (Trash) with pagination
+    @GetMapping("/trash")
+    public Page<FileResponse> getTrashFiles(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Invalid pagination values");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("deletedAt").descending());
+
+        return fileService.getTrashFiles(user.getId(), pageable);
     }
 
     // Get file details
@@ -158,7 +179,7 @@ public class FileController {
                 .body(new InputStreamResource(inputStream));
     }
 
-    // Delete file
+    // Soft delete - Move file to Trash
     @DeleteMapping("/{fileId}")
     public ResponseEntity<Void> deleteFile(
             @PathVariable UUID fileId,
@@ -188,7 +209,7 @@ public class FileController {
         return ResponseEntity.ok("File renamed successfully");
     }
 
-    // Search files by filename
+    // Search active files by filename
     @GetMapping("/search")
     public ResponseEntity<Page<FileResponse>> searchFiles(
             @RequestParam String fileName,
@@ -247,5 +268,29 @@ public class FileController {
                 usagePercentage);
 
         return ResponseEntity.ok(response);
+    }
+ // Restore deleted file from Trash
+    @PutMapping("/{fileId}/restore")
+    public ResponseEntity<String> restoreFile(
+            @PathVariable UUID fileId,
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        fileService.restoreFile(fileId, user.getId());
+
+        return ResponseEntity.ok("File restored successfully");
+    }
+ // Permanently delete file from Trash
+    @DeleteMapping("/{fileId}/permanent")
+    public ResponseEntity<String> permanentlyDeleteFile(
+            @PathVariable UUID fileId,
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        fileService.permanentlyDeleteFile(fileId, user.getId());
+
+        return ResponseEntity.ok("File permanently deleted successfully");
     }
 }

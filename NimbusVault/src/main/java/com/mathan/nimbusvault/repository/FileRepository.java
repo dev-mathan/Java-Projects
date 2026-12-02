@@ -1,6 +1,8 @@
 
 package com.mathan.nimbusvault.repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,4 +44,7 @@ public interface FileRepository extends JpaRepository<FileEntity, UUID> {
             UUID fileId,
             UUID userId
     );
+    
+    List<FileEntity> findByIsDeletedTrueAndDeletedAtBefore(
+            LocalDateTime cutoffDate);
 }

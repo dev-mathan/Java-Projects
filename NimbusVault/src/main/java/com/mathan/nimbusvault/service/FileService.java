@@ -145,6 +145,16 @@ public class FileService {
         return files.map(fileMapper::toResponse);
     }
 
+    // Get deleted files (Trash) with pagination
+    @Transactional(readOnly = true)
+    public Page<FileResponse> getTrashFiles(UUID userId, Pageable pageable) {
+
+        Page<FileEntity> deletedFiles =
+                fileRepository.findByUser_IdAndIsDeletedTrue(userId, pageable);
+
+        return deletedFiles.map(fileMapper::toResponse);
+    }
+
     // Get active file details
     @Transactional(readOnly = true)
     public FileResponse getFileDetails(UUID fileId, UUID userId) {
@@ -226,5 +236,57 @@ public class FileService {
                         );
 
         return files.map(fileMapper::toResponse);
+    }
+ // Restore deleted file from Trash
+    @Transactional
+    public void restoreFile(UUID fileId, UUID userId) {
+
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedTrue(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Deleted file not found in Trash"));
+
+        file.setDeleted(false);
+        file.setDeletedAt(null);
+
+        fileRepository.save(file);
+    }
+ // Permanently delete file from Trash
+    @Transactional
+    public void permanentlyDeleteFile(UUID fileId, UUID userId) {
+
+        // 1. Find deleted file belonging to the authenticated user
+        FileEntity file = fileRepository
+                .findByIdAndUser_IdAndIsDeletedTrue(fileId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Deleted file not found in Trash"));
+
+        // 2. Find the user
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
+
+        // 3. Delete actual file from MinIO
+        try {
+            storageService.deleteFile(file.getObjectName());
+        } catch (Exception e) {
+            throw new StorageException(
+                    "Failed to permanently delete file from storage", e);
+        }
+
+        // 4. Remove file record from PostgreSQL
+        fileRepository.delete(file);
+
+        // 5. Reduce user's storage usage
+        long updatedStorage = Math.max(
+                0L,
+                user.getStorageUsed() - file.getSize()
+        );
+
+        user.setStorageUsed(updatedStorage);
+
+        userRepository.save(user);
     }
 }
