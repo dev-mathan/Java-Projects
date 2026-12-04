@@ -59,4 +59,7 @@ public class FileEntity {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "folder_id")
+    private FolderEntity folder;
 }

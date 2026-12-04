@@ -3,7 +3,6 @@ package com.mathan.nimbusvault.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -26,56 +25,48 @@ public class TrashCleanupService {
     private final UserRepository userRepository;
     private final StorageService storageService;
 
-    // Automatically clean Trash every day at 2:00 AM
+    // Automatically delete files older than 30 days at 2 AM
     @Scheduled(cron = "0 0 2 * * *", zone = "Asia/Kolkata")
     @Transactional
-    public void cleanupOldTrashFiles() {
+    public void permanentlyDeleteExpiredFiles() {
 
-        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(30);
+        LocalDateTime expiryDate = LocalDateTime.now().minusDays(30);
 
-        List<FileEntity> oldTrashFiles =
-                fileRepository.findByIsDeletedTrueAndDeletedAtBefore(cutoffDate);
+        List<FileEntity> expiredFiles =
+                fileRepository.findByIsDeletedTrueAndDeletedAtBefore(expiryDate);
 
-        for (FileEntity file : oldTrashFiles) {
+        for (FileEntity file : expiredFiles) {
 
             try {
-                // 1. Delete actual file from MinIO
+                // Delete the actual file from MinIO
                 storageService.deleteFile(file.getObjectName());
 
-                // 2. Find file owner
-                UUID userId = file.getUser().getId();
+                // Get the file owner
+                User user = file.getUser();
 
-                User user = userRepository.findById(userId)
-                        .orElseThrow(() ->
-                                new IllegalArgumentException("User not found"));
-
-                // 3. Reduce storage usage
-                long updatedStorage = Math.max(
-                        0L,
-                        user.getStorageUsed() - file.getSize()
-                );
+                // Reduce the user's storage usage
+                long updatedStorage =
+                        Math.max(0L, user.getStorageUsed() - file.getSize());
 
                 user.setStorageUsed(updatedStorage);
+
+                // Save updated storage usage
                 userRepository.save(user);
 
-                // 4. Delete file record from PostgreSQL
+                // Delete the file record from PostgreSQL
                 fileRepository.delete(file);
 
-                log.info("Permanently deleted old Trash file: {}",
+                log.info(
+                        "Permanently deleted expired file: {}",
                         file.getFileName());
 
             } catch (Exception e) {
 
-                log.error("Failed to delete old Trash file: {}",
-                        file.getFileName(), e);
+                log.error(
+                        "Failed to delete expired file: {}",
+                        file.getFileName(),
+                        e);
             }
         }
-
-        log.info("Trash cleanup completed. Files found: {}",
-                oldTrashFiles.size());
-    }
- // Temporary manual testing method
-    public void testCleanup() {
-        cleanupOldTrashFiles();
     }
 }

@@ -22,12 +22,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.mathan.nimbusvault.dto.request.MoveFileRequest;
 import com.mathan.nimbusvault.dto.response.FileResponse;
 import com.mathan.nimbusvault.dto.response.StorageUsageResponse;
 import com.mathan.nimbusvault.entity.User;
@@ -60,16 +62,19 @@ public class FileController {
                                 "Authenticated user not found"));
     }
 
-    // Upload file
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public FileResponse uploadFile(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "folderId", required = false) UUID folderId,
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
 
-        return fileService.uploadFile(file, user.getId());
+        return fileService.uploadFile(
+                file,
+                user.getId(),
+                folderId);
     }
 
     // Get all active files with pagination and sorting
@@ -269,7 +274,8 @@ public class FileController {
 
         return ResponseEntity.ok(response);
     }
- // Restore deleted file from Trash
+
+    // Restore deleted file from Trash
     @PutMapping("/{fileId}/restore")
     public ResponseEntity<String> restoreFile(
             @PathVariable UUID fileId,
@@ -281,7 +287,8 @@ public class FileController {
 
         return ResponseEntity.ok("File restored successfully");
     }
- // Permanently delete file from Trash
+
+    // Permanently delete file from Trash
     @DeleteMapping("/{fileId}/permanent")
     public ResponseEntity<String> permanentlyDeleteFile(
             @PathVariable UUID fileId,
@@ -292,5 +299,22 @@ public class FileController {
         fileService.permanentlyDeleteFile(fileId, user.getId());
 
         return ResponseEntity.ok("File permanently deleted successfully");
+    }
+
+    // Move file into a folder or back to root
+    @PutMapping("/{fileId}/move")
+    public ResponseEntity<String> moveFile(
+            @PathVariable UUID fileId,
+            @RequestBody MoveFileRequest request,
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        fileService.moveFile(
+                fileId,
+                user.getId(),
+                request.getFolderId());
+
+        return ResponseEntity.ok("File moved successfully");
     }
 }
