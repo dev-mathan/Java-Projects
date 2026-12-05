@@ -62,13 +62,12 @@ public class GlobalExceptionHandler {
                 .body("Unsupported content type. Please upload using multipart/form-data.");
     }
 
-    // File size exceeded
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<String> handleTooLarge(
             MaxUploadSizeExceededException ex) {
 
         return ResponseEntity
-                .status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .status(HttpStatus.CONTENT_TOO_LARGE)
                 .body("File is too large");
     }
 
@@ -89,6 +88,16 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
+                .body(ex.getMessage());
+    }
+
+    // Public link expired
+    @ExceptionHandler(PublicLinkExpiredException.class)
+    public ResponseEntity<String> handlePublicLinkExpired(
+            PublicLinkExpiredException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.GONE)
                 .body(ex.getMessage());
     }
 

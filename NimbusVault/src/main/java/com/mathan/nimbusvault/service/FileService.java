@@ -18,7 +18,9 @@ import com.mathan.nimbusvault.entity.User;
 import com.mathan.nimbusvault.exception.StorageException;
 import com.mathan.nimbusvault.mapper.FileMapper;
 import com.mathan.nimbusvault.repository.FileRepository;
+import com.mathan.nimbusvault.repository.FileShareRepository;
 import com.mathan.nimbusvault.repository.FolderRepository;
+import com.mathan.nimbusvault.repository.PublicFileShareRepository;
 import com.mathan.nimbusvault.repository.UserRepository;
 
 @Service
@@ -29,99 +31,102 @@ public class FileService {
     private final UserRepository userRepository;
     private final FolderRepository folderRepository;
     private final FileMapper fileMapper;
+    private final FileShareRepository fileShareRepository;
+    private final PublicFileShareRepository publicFileShareRepository;
 
     public FileService(
             StorageService storageService,
             FileRepository fileRepository,
             UserRepository userRepository,
             FolderRepository folderRepository,
-            FileMapper fileMapper) {
+            FileMapper fileMapper,
+            FileShareRepository fileShareRepository,
+            PublicFileShareRepository publicFileShareRepository) {
 
         this.storageService = storageService;
         this.fileRepository = fileRepository;
         this.userRepository = userRepository;
         this.folderRepository = folderRepository;
         this.fileMapper = fileMapper;
+        this.fileShareRepository = fileShareRepository;
+        this.publicFileShareRepository = publicFileShareRepository;
     }
 
+    // Upload file into root or a selected folder
+    @Transactional
+    public FileResponse uploadFile(
+            MultipartFile file,
+            UUID userId,
+            UUID folderId) {
 
- // Upload file into root or a selected folder
- @Transactional
- public FileResponse uploadFile(
-         MultipartFile file,
-         UUID userId,
-         UUID folderId) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("File cannot be empty");
+        }
 
-     if (file == null || file.isEmpty()) {
-         throw new IllegalArgumentException("File cannot be empty");
-     }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
 
-     User user = userRepository.findById(userId)
-             .orElseThrow(() ->
-                     new IllegalArgumentException("User not found"));
+        FolderEntity folder = null;
 
-     // Validate folder ownership when folderId is provided
-     FolderEntity folder = null;
+        if (folderId != null) {
+            folder = folderRepository
+                    .findByIdAndUser_Id(folderId, userId)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("Folder not found"));
+        }
 
-     if (folderId != null) {
-         folder = folderRepository
-                 .findByIdAndUser_Id(folderId, userId)
-                 .orElseThrow(() ->
-                         new IllegalArgumentException("Folder not found"));
-     }
+        long fileSize = file.getSize();
 
-     long fileSize = file.getSize();
+        if (fileSize > user.getStorageLimit() - user.getStorageUsed()) {
+            throw new IllegalArgumentException("Storage quota exceeded");
+        }
 
-     if (fileSize > user.getStorageLimit() - user.getStorageUsed()) {
-         throw new IllegalArgumentException("Storage quota exceeded");
-     }
+        String originalFileName = file.getOriginalFilename();
 
-     String originalFileName = file.getOriginalFilename();
+        if (originalFileName == null || originalFileName.isBlank()) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
 
-     if (originalFileName == null || originalFileName.isBlank()) {
-         throw new IllegalArgumentException("Invalid file name");
-     }
+        String objectName = UUID.randomUUID().toString();
 
-     String objectName = UUID.randomUUID().toString();
+        String contentType = file.getContentType();
 
-     String contentType = file.getContentType();
+        if (contentType == null
+                || contentType.isBlank()
+                || contentType.equalsIgnoreCase("application/octet-stream")) {
 
-     if (contentType == null
-             || contentType.isBlank()
-             || contentType.equalsIgnoreCase("application/octet-stream")) {
+            contentType = detectContentType(originalFileName);
+        }
 
-         contentType = detectContentType(originalFileName);
-     }
+        try (InputStream inputStream = file.getInputStream()) {
 
-     try (InputStream inputStream = file.getInputStream()) {
+            storageService.uploadFile(
+                    inputStream,
+                    fileSize,
+                    contentType,
+                    objectName);
 
-         storageService.uploadFile(
-                 inputStream,
-                 fileSize,
-                 contentType,
-                 objectName);
+        } catch (Exception e) {
+            throw new StorageException("File upload failed", e);
+        }
 
-     } catch (Exception e) {
-         throw new StorageException("File upload failed", e);
-     }
+        FileEntity fileEntity = new FileEntity();
 
-     FileEntity fileEntity = new FileEntity();
+        fileEntity.setFileName(originalFileName);
+        fileEntity.setObjectName(objectName);
+        fileEntity.setContentType(contentType);
+        fileEntity.setSize(fileSize);
+        fileEntity.setUser(user);
+        fileEntity.setFolder(folder);
 
-     fileEntity.setFileName(originalFileName);
-     fileEntity.setObjectName(objectName);
-     fileEntity.setContentType(contentType);
-     fileEntity.setSize(fileSize);
-     fileEntity.setUser(user);
-     fileEntity.setFolder(folder);
+        FileEntity savedFile = fileRepository.save(fileEntity);
 
-     FileEntity savedFile = fileRepository.save(fileEntity);
+        user.setStorageUsed(user.getStorageUsed() + fileSize);
+        userRepository.save(user);
 
-     user.setStorageUsed(user.getStorageUsed() + fileSize);
-     userRepository.save(user);
-
-     return fileMapper.toResponse(savedFile);
- }
-
+        return fileMapper.toResponse(savedFile);
+    }
 
     // Detect MIME type using file extension
     private String detectContentType(String fileName) {
@@ -288,6 +293,13 @@ public class FileService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
+        // Delete private shares associated with this file
+        fileShareRepository.deleteByFile_Id(fileId);
+
+        // Delete public links associated with this file
+        publicFileShareRepository.deleteByFile_Id(fileId);
+
+        // Delete the actual file from MinIO
         try {
             storageService.deleteFile(file.getObjectName());
         } catch (Exception e) {
@@ -295,8 +307,10 @@ public class FileService {
                     "Failed to permanently delete file from storage", e);
         }
 
+        // Delete file record from PostgreSQL
         fileRepository.delete(file);
 
+        // Update user's storage usage
         long updatedStorage = Math.max(
                 0L,
                 user.getStorageUsed() - file.getSize());
@@ -315,7 +329,6 @@ public class FileService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
-        // Null folderId means move the file to root
         if (folderId == null) {
             file.setFolder(null);
         } else {

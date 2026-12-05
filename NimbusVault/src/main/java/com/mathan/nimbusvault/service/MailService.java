@@ -73,4 +73,29 @@ public class MailService {
 
         mailSender.send(message);
     }
+
+ // File sharing notification email
+ public void sendFileShareNotification(
+         String receiverEmail,
+         String ownerName,
+         String fileName,
+         String permission) {
+
+     SimpleMailMessage message = new SimpleMailMessage();
+
+     message.setTo(receiverEmail);
+     message.setSubject("NimbusVault - A File Has Been Shared With You");
+
+     message.setText(
+             "Hello,\n\n" +
+             ownerName + " has shared a file with you on NimbusVault.\n\n" +
+             "File Name: " + fileName + "\n" +
+             "Permission: " + permission + "\n\n" +
+             "You can log in to your NimbusVault account to access this file.\n\n" +
+             "Regards,\nNimbusVault Team"
+     );
+
+     mailSender.send(message);
+ }
+
 }

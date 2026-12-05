@@ -19,9 +19,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAutheFilter jwtAutheFilter;
-
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
-
     private final CustomAccessDeniedHandler accessDeniedHandler;
 
     public SecurityConfig(
@@ -49,6 +47,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/google-login.html",
+                    "/api/v1/public/shares/**",
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh-token",

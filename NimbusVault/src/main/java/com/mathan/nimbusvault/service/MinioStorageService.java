@@ -2,12 +2,15 @@
 package com.mathan.nimbusvault.service;
 
 import java.io.InputStream;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.mathan.nimbusvault.exception.StorageException;
 
+import io.minio.GetPresignedObjectUrlArgs;
+import io.minio.http.Method;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -81,6 +84,31 @@ public class MinioStorageService implements StorageService {
         } catch (Exception e) {
             throw new StorageException(
                     "Failed to delete file from MinIO", e);
+        }
+    }
+    @Override
+    public String generatePresignedUrl(
+            String objectName,
+            int expirySeconds) {
+
+        try {
+            if (expirySeconds < 1 || expirySeconds > 604800) {
+                throw new IllegalArgumentException(
+                        "Expiry must be between 1 second and 7 days");
+            }
+
+            return minioClient.getPresignedObjectUrl(
+                    GetPresignedObjectUrlArgs.builder()
+                            .method(Method.GET)
+                            .bucket(bucketName)
+                            .object(objectName)
+                            .expiry(expirySeconds, TimeUnit.SECONDS)
+                            .build()
+            );
+
+        } catch (Exception e) {
+            throw new StorageException(
+                    "Failed to generate presigned URL", e);
         }
     }
 }

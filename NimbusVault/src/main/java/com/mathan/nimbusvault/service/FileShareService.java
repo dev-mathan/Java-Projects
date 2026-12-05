@@ -28,6 +28,7 @@ public class FileShareService {
     private final FileRepository fileRepository;
     private final UserRepository userRepository;
     private final StorageService storageService;
+    private final MailService mailService;
 
     // Share a file with another user
     @Transactional
@@ -71,6 +72,14 @@ public class FileShareService {
 
         FileShare savedShare = fileShareRepository.save(fileShare);
 
+        // Send email notification to receiver
+        mailService.sendFileShareNotification(
+                receiver.getEmail(),
+                file.getUser().getName(),
+                file.getFileName(),
+                request.getPermission()
+        );
+
         return mapToResponse(savedShare);
     }
 
@@ -106,40 +115,39 @@ public class FileShareService {
         fileShareRepository.delete(share);
     }
 
+    // Download a shared file
+    @Transactional(readOnly = true)
+    public SharedFileDownload downloadSharedFile(
+            UUID shareId,
+            UUID userId) {
 
-@Transactional(readOnly = true)
-public SharedFileDownload downloadSharedFile(
-        UUID shareId,
-        UUID userId) {
+        FileShare share = fileShareRepository
+                .findByIdAndSharedWith_Id(shareId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Shared file not found"));
 
-    FileShare share = fileShareRepository
-            .findByIdAndSharedWith_Id(shareId, userId)
-            .orElseThrow(() ->
-                    new IllegalArgumentException(
-                            "Shared file not found"));
+        if (!"DOWNLOAD".equals(share.getPermission())) {
+            throw new IllegalArgumentException(
+                    "You do not have download permission");
+        }
 
-    if (!"DOWNLOAD".equals(share.getPermission())) {
-        throw new IllegalArgumentException(
-                "You do not have download permission");
+        FileEntity file = share.getFile();
+
+        if (file.isDeleted()) {
+            throw new IllegalArgumentException(
+                    "This file is no longer available");
+        }
+
+        InputStream inputStream =
+                storageService.downloadFile(file.getObjectName());
+
+        return new SharedFileDownload(
+                inputStream,
+                file.getFileName(),
+                file.getContentType(),
+                file.getSize());
     }
-
-    FileEntity file = share.getFile();
-
-    if (file.isDeleted()) {
-        throw new IllegalArgumentException(
-                "This file is no longer available");
-    }
-
-    InputStream inputStream =
-            storageService.downloadFile(file.getObjectName());
-
-    return new SharedFileDownload(
-            inputStream,
-            file.getFileName(),
-            file.getContentType(),
-            file.getSize());
-}
-
 
     // Convert entity into response DTO
     private FileShareResponse mapToResponse(FileShare share) {
