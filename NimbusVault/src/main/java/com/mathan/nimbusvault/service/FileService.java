@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.mathan.nimbusvault.dto.response.FileResponse;
+import com.mathan.nimbusvault.entity.ActivityType;
 import com.mathan.nimbusvault.entity.FileEntity;
 import com.mathan.nimbusvault.entity.FolderEntity;
 import com.mathan.nimbusvault.entity.User;
@@ -33,6 +34,7 @@ public class FileService {
     private final FileMapper fileMapper;
     private final FileShareRepository fileShareRepository;
     private final PublicFileShareRepository publicFileShareRepository;
+    private final ActivityLogService activityLogService;
 
     public FileService(
             StorageService storageService,
@@ -41,7 +43,8 @@ public class FileService {
             FolderRepository folderRepository,
             FileMapper fileMapper,
             FileShareRepository fileShareRepository,
-            PublicFileShareRepository publicFileShareRepository) {
+            PublicFileShareRepository publicFileShareRepository,
+            ActivityLogService activityLogService) {
 
         this.storageService = storageService;
         this.fileRepository = fileRepository;
@@ -50,6 +53,7 @@ public class FileService {
         this.fileMapper = fileMapper;
         this.fileShareRepository = fileShareRepository;
         this.publicFileShareRepository = publicFileShareRepository;
+        this.activityLogService = activityLogService;
     }
 
     // Upload file into root or a selected folder
@@ -124,6 +128,12 @@ public class FileService {
 
         user.setStorageUsed(user.getStorageUsed() + fileSize);
         userRepository.save(user);
+
+        // Record upload activity
+        activityLogService.logActivity(
+                user,
+                ActivityType.UPLOAD,
+                "Uploaded file: " + originalFileName);
 
         return fileMapper.toResponse(savedFile);
     }
@@ -202,7 +212,16 @@ public class FileService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("File not found"));
 
-        return storageService.downloadFile(file.getObjectName());
+        InputStream inputStream = storageService.downloadFile(file.getObjectName());
+
+        User user = file.getUser();
+
+        activityLogService.logActivity(
+                user,
+                ActivityType.DOWNLOAD,
+                "Downloaded file: " + file.getFileName());
+
+        return inputStream;
     }
 
     // Soft delete - Move file to Trash
@@ -218,6 +237,11 @@ public class FileService {
         file.setDeletedAt(LocalDateTime.now());
 
         fileRepository.save(file);
+
+        activityLogService.logActivity(
+                file.getUser(),
+                ActivityType.DELETE,
+                "Moved file to Trash: " + file.getFileName());
     }
 
     // Rename active file
@@ -318,6 +342,11 @@ public class FileService {
         user.setStorageUsed(updatedStorage);
 
         userRepository.save(user);
+
+        activityLogService.logActivity(
+                user,
+                ActivityType.DELETE,
+                "Permanently deleted file: " + file.getFileName());
     }
 
     // Move active file into a folder or back to root
