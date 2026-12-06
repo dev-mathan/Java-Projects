@@ -2,8 +2,14 @@
 package com.mathan.nimbusvault.security;
 
 import java.io.IOException;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -11,6 +17,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.mathan.nimbusvault.repository.UserRepository;
 import com.mathan.nimbusvault.service.CustomUserDetailsService;
 import com.mathan.nimbusvault.service.JwtService;
 
@@ -25,46 +32,106 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class JwtAutheFilter extends OncePerRequestFilter {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(JwtAutheFilter.class);
+
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain filterChain)
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain)
             throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        String requestId = UUID.randomUUID().toString();
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+        MDC.put("requestId", requestId);
 
-        String token = authHeader.substring(7);
+        response.setHeader("X-Request-ID", requestId);
 
         try {
-            String email = jwtService.extractEmail(token);
 
-            if (email != null &&SecurityContextHolder.getContext().getAuthentication() == null) {
+            String authHeader = request.getHeader("Authorization");
 
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
-                if (jwtService.isTokenValid(token, userDetails.getUsername())) {
+                String token = authHeader.substring(7);
 
- UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken
-		 (userDetails,null,userDetails.getAuthorities());
+                try {
+                    String email = jwtService.extractEmail(token);
 
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    if (email != null &&
+                            SecurityContextHolder.getContext()
+                                    .getAuthentication() == null) {
 
-                    SecurityContextHolder.getContext()
-                            .setAuthentication(authentication);
+                        UserDetails userDetails =
+                                userDetailsService.loadUserByUsername(email);
+
+                        if (jwtService.isTokenValid(
+                                token, userDetails.getUsername())) {
+
+                            UsernamePasswordAuthenticationToken authentication =
+                                    new UsernamePasswordAuthenticationToken(
+                                            userDetails,
+                                            null,
+                                            userDetails.getAuthorities());
+
+                            authentication.setDetails(
+                                    new WebAuthenticationDetailsSource()
+                                            .buildDetails(request));
+
+                            SecurityContextHolder.getContext()
+                                    .setAuthentication(authentication);
+                        }
+                    }
+
+                } catch (JwtException |
+                         IllegalArgumentException |
+                         UsernameNotFoundException e) {
+
+                    SecurityContextHolder.clearContext();
                 }
             }
 
-        } catch (JwtException | IllegalArgumentException |
-                 UsernameNotFoundException e) {
-            SecurityContextHolder.clearContext();
-        }
+            Authentication authentication =
+                    SecurityContextHolder.getContext().getAuthentication();
 
-        filterChain.doFilter(request, response);
+            String userId = "ANONYMOUS";
+
+            if (authentication != null && authentication.isAuthenticated()) {
+
+                try {
+                    userId = userRepository
+                            .findByEmail(authentication.getName())
+                            .map(user -> user.getId().toString())
+                            .orElse("UNKNOWN");
+
+                } catch (RuntimeException e) {
+                    log.warn("Unable to retrieve user ID for request {}",
+                            requestId);
+                    userId = "UNKNOWN";
+                }
+            }
+
+            MDC.put("userId", userId);
+
+            filterChain.doFilter(request, response);
+
+        } finally {
+
+            log.info(
+                    "Request completed | requestId={} | userId={} | method={} | uri={} | status={}",
+                    MDC.get("requestId"),
+                    MDC.get("userId"),
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    response.getStatus()
+            );
+
+            MDC.clear();
+        }
     }
 }

@@ -64,4 +64,6 @@ public interface FileRepository extends JpaRepository<FileEntity, UUID> {
             UUID fileId,
             UUID userId,
             UUID folderId);
+    
+    long countByUser_IdAndIsDeletedFalse(UUID userId);
 }

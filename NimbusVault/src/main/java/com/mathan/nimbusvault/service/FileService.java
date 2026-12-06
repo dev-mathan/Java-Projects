@@ -204,7 +204,7 @@ public class FileService {
     }
 
     // Download active file
-    @Transactional(readOnly = true)
+    @Transactional
     public InputStream downloadFile(UUID fileId, UUID userId) {
 
         FileEntity file = fileRepository

@@ -29,4 +29,6 @@ public interface FileShareRepository extends JpaRepository<FileShare, UUID> {
 
     // Delete all private shares associated with a file
     void deleteByFile_Id(UUID fileId);
+    
+    long countByOwner_Id(UUID ownerId);
 }

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.mathan.nimbusvault.dto.response.AuthResponse;
+import com.mathan.nimbusvault.entity.ActivityType;
 import com.mathan.nimbusvault.entity.RefreshToken;
 import com.mathan.nimbusvault.entity.User;
 import com.mathan.nimbusvault.entity.UserAuthProvider;
@@ -26,19 +27,22 @@ public class GoogleAuthService {
     private final UserAuthProviderRepository userAuthProviderRepository;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final ActivityLogService activityLogService;
 
     public GoogleAuthService(
             GoogleTokenService googleTokenService,
             UserRepository userRepository,
             UserAuthProviderRepository userAuthProviderRepository,
             JwtService jwtService,
-            RefreshTokenService refreshTokenService) {
+            RefreshTokenService refreshTokenService,
+            ActivityLogService activityLogService) {
 
         this.googleTokenService = googleTokenService;
         this.userRepository = userRepository;
         this.userAuthProviderRepository = userAuthProviderRepository;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.activityLogService = activityLogService;
     }
 
     @Transactional
@@ -69,7 +73,6 @@ public class GoogleAuthService {
 
         if (existingProvider.isPresent()) {
 
-            // Use the existing linked account
             user = existingProvider.get().getUser();
 
         } else {
@@ -107,7 +110,13 @@ public class GoogleAuthService {
         RefreshToken refreshToken =
                 refreshTokenService.createRefreshToken(user);
 
-        // 11. Return authentication response
+        // 11. Record successful Google login
+        activityLogService.logActivity(
+                user,
+                ActivityType.LOGIN,
+                "User logged in successfully using Google");
+
+        // 12. Return authentication response
         return new AuthResponse(
                 accessToken,
                 refreshToken.getToken(),

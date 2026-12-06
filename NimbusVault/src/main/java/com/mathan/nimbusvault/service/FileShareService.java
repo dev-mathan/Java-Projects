@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mathan.nimbusvault.dto.request.ShareFileRequest;
 import com.mathan.nimbusvault.dto.response.FileShareResponse;
 import com.mathan.nimbusvault.dto.response.SharedFileDownload;
+import com.mathan.nimbusvault.entity.ActivityType;
 import com.mathan.nimbusvault.entity.FileEntity;
 import com.mathan.nimbusvault.entity.FileShare;
 import com.mathan.nimbusvault.entity.User;
@@ -29,6 +30,7 @@ public class FileShareService {
     private final UserRepository userRepository;
     private final StorageService storageService;
     private final MailService mailService;
+    private final ActivityLogService activityLogService;
 
     // Share a file with another user
     @Transactional
@@ -72,13 +74,20 @@ public class FileShareService {
 
         FileShare savedShare = fileShareRepository.save(fileShare);
 
+        // Record share activity
+        activityLogService.logActivity(
+                file.getUser(),
+                ActivityType.SHARE,
+                "Shared file: " + file.getFileName()
+                        + " with " + receiver.getEmail()
+                        + " (Permission: " + request.getPermission() + ")");
+
         // Send email notification to receiver
         mailService.sendFileShareNotification(
                 receiver.getEmail(),
                 file.getUser().getName(),
                 file.getFileName(),
-                request.getPermission()
-        );
+                request.getPermission());
 
         return mapToResponse(savedShare);
     }
@@ -112,11 +121,18 @@ public class FileShareService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Share not found"));
 
+        activityLogService.logActivity(
+                share.getOwner(),
+                ActivityType.SHARE,
+                "Revoked sharing of file: "
+                        + share.getFile().getFileName()
+                        + " from " + share.getSharedWith().getEmail());
+
         fileShareRepository.delete(share);
     }
 
     // Download a shared file
-    @Transactional(readOnly = true)
+    @Transactional
     public SharedFileDownload downloadSharedFile(
             UUID shareId,
             UUID userId) {
@@ -141,6 +157,12 @@ public class FileShareService {
 
         InputStream inputStream =
                 storageService.downloadFile(file.getObjectName());
+
+        // Record download activity for the recipient
+        activityLogService.logActivity(
+                share.getSharedWith(),
+                ActivityType.DOWNLOAD,
+                "Downloaded shared file: " + file.getFileName());
 
         return new SharedFileDownload(
                 inputStream,

@@ -1,14 +1,16 @@
+
 package com.mathan.nimbusvault.service;
 
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mathan.nimbusvault.dto.response.AdminUserResponse;
 import com.mathan.nimbusvault.entity.User;
-import com.mathan.nimbusvault.repository.UserRepository;
 import com.mathan.nimbusvault.exception.ResourceNotFoundException;
+import com.mathan.nimbusvault.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,27 +24,68 @@ public class AdminService {
 
         return userRepository.findAll()
                 .stream()
-                .map(user -> {
-
-                    AdminUserResponse response = new AdminUserResponse();
-
-                    response.setId(user.getId());
-                    response.setName(user.getName());
-                    response.setEmail(user.getEmail());
-                    response.setRole(user.getRole());
-                    response.setEnabled(user.getEnabled());
-                    response.setEmailVerified(user.getEmailVerified());
-                    response.setMobileVerified(user.getMobileVerified());
-
-                    return response;
-                })
+                .map(this::mapToResponse)
                 .toList();
     }
+
     public AdminUserResponse getUserById(UUID userId) {
 
-        User user = userRepository.findById(userId)
+        User user = findUser(userId);
+
+        return mapToResponse(user);
+    }
+
+    @Transactional
+    public String disableUser(UUID userId) {
+
+        User user = findUser(userId);
+
+        user.setEnabled(false);
+        userRepository.save(user);
+
+        return "User account disabled successfully";
+    }
+
+    @Transactional
+    public String enableUser(UUID userId) {
+
+        User user = findUser(userId);
+
+        user.setEnabled(true);
+        userRepository.save(user);
+
+        return "User account enabled successfully";
+    }
+
+    @Transactional
+    public String changeStorageQuota(UUID userId, Long newStorageLimit) {
+
+        User user = findUser(userId);
+
+        if (newStorageLimit == null || newStorageLimit <= 0) {
+            throw new IllegalArgumentException(
+                    "Storage quota must be greater than zero");
+        }
+
+        if (newStorageLimit < user.getStorageUsed()) {
+            throw new IllegalArgumentException(
+                    "Storage quota cannot be less than current storage usage");
+        }
+
+        user.setStorageLimit(newStorageLimit);
+        userRepository.save(user);
+
+        return "User storage quota updated successfully";
+    }
+
+    private User findUser(UUID userId) {
+
+        return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with ID: " + userId));
+    }
+
+    private AdminUserResponse mapToResponse(User user) {
 
         AdminUserResponse response = new AdminUserResponse();
 
@@ -55,29 +98,5 @@ public class AdminService {
         response.setMobileVerified(user.getMobileVerified());
 
         return response;
-    }
-    public String disableUser(UUID userId) {
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with ID: " + userId));
-
-        user.setEnabled(false);
-
-        userRepository.save(user);
-
-        return "User account disabled successfully";
-    }
-    public String enableUser(UUID userId) {
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with ID: " + userId));
-
-        user.setEnabled(true);
-
-        userRepository.save(user);
-
-        return "User account enabled successfully";
     }
 }
