@@ -28,9 +28,17 @@ import com.mathan.nimbusvault.service.FileShareService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/shares")
 @RequiredArgsConstructor
+@Tag(
+    name = "File Sharing",
+    description = "APIs for sharing files with other users, managing permissions and downloading shared files"
+)
 public class FileShareController {
 
     private final FileShareService fileShareService;
@@ -48,10 +56,18 @@ public class FileShareController {
     }
 
     // Share a file with another user
+    @Operation(
+        summary = "Share a file with another user",
+        description = "Shares a file with another registered NimbusVault user. The request specifies the recipient and permission (VIEW or DOWNLOAD)."
+    )
     @PostMapping("/files/{fileId}")
     public ResponseEntity<FileShareResponse> shareFile(
+
+            @Parameter(description = "UUID of the file to share", required = true)
             @PathVariable UUID fileId,
+
             @Valid @RequestBody ShareFileRequest request,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
@@ -65,6 +81,10 @@ public class FileShareController {
     }
 
     // Get files shared with me
+    @Operation(
+        summary = "Get files shared with me",
+        description = "Retrieves all files that other users have shared with the authenticated user."
+    )
     @GetMapping("/with-me")
     public ResponseEntity<List<FileShareResponse>> getSharedWithMe(
             Authentication authentication) {
@@ -76,6 +96,10 @@ public class FileShareController {
     }
 
     // Get files shared by me
+    @Operation(
+        summary = "Get files shared by me",
+        description = "Retrieves all files that the authenticated user has shared with other users."
+    )
     @GetMapping("/by-me")
     public ResponseEntity<List<FileShareResponse>> getSharedByMe(
             Authentication authentication) {
@@ -87,9 +111,16 @@ public class FileShareController {
     }
 
     // Revoke a file share
+    @Operation(
+        summary = "Revoke file sharing",
+        description = "Revokes an existing file share created by the authenticated user. The recipient will no longer have access through this share."
+    )
     @DeleteMapping("/{shareId}")
     public ResponseEntity<Void> revokeShare(
+
+            @Parameter(description = "UUID of the file share to revoke", required = true)
             @PathVariable UUID shareId,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
@@ -99,38 +130,44 @@ public class FileShareController {
         return ResponseEntity.noContent().build();
     }
 
+    // Download a shared file
+    @Operation(
+        summary = "Download a shared file",
+        description = "Downloads a file shared with the authenticated user. The user must have DOWNLOAD permission."
+    )
+    @GetMapping("/{shareId}/download")
+    public ResponseEntity<InputStreamResource> downloadSharedFile(
 
-@GetMapping("/{shareId}/download")
-public ResponseEntity<InputStreamResource> downloadSharedFile(
-        @PathVariable UUID shareId,
-        Authentication authentication) {
+            @Parameter(description = "UUID of the file share", required = true)
+            @PathVariable UUID shareId,
 
-    User user = getAuthenticatedUser(authentication);
+            Authentication authentication) {
 
-    SharedFileDownload download =
-            fileShareService.downloadSharedFile(
-                    shareId,
-                    user.getId());
+        User user = getAuthenticatedUser(authentication);
 
-    MediaType mediaType;
+        SharedFileDownload download =
+                fileShareService.downloadSharedFile(
+                        shareId,
+                        user.getId());
 
-    try {
-        mediaType = MediaType.parseMediaType(
-                download.contentType());
-    } catch (Exception e) {
-        mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        MediaType mediaType;
+
+        try {
+            mediaType = MediaType.parseMediaType(
+                    download.contentType());
+        } catch (Exception e) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(download.size())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(download.fileName())
+                                .build()
+                                .toString())
+                .body(new InputStreamResource(download.inputStream()));
     }
-
-    return ResponseEntity.ok()
-            .contentType(mediaType)
-            .contentLength(download.size())
-            .header(
-                    HttpHeaders.CONTENT_DISPOSITION,
-                    ContentDisposition.attachment()
-                            .filename(download.fileName())
-                            .build()
-                            .toString())
-            .body(new InputStreamResource(download.inputStream()));
-}
-
 }

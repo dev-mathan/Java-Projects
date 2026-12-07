@@ -36,8 +36,16 @@ import com.mathan.nimbusvault.entity.User;
 import com.mathan.nimbusvault.repository.UserRepository;
 import com.mathan.nimbusvault.service.FileService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/files")
+@Tag(
+    name = "File Management",
+    description = "APIs for uploading, downloading, managing, searching and organizing files."
+)
 public class FileController {
 
     private final FileService fileService;
@@ -62,11 +70,19 @@ public class FileController {
                                 "Authenticated user not found"));
     }
 
+    @Operation(
+        summary = "Upload a file",
+        description = "Uploads a file to NimbusVault. Optionally provide a folder ID to upload the file into a specific folder. Maximum upload size is 100 MB."
+    )
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public FileResponse uploadFile(
+            @Parameter(description = "File to upload", required = true)
             @RequestParam("file") MultipartFile file,
+
+            @Parameter(description = "Optional folder ID where the file should be stored")
             @RequestParam(value = "folderId", required = false) UUID folderId,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
@@ -77,13 +93,24 @@ public class FileController {
                 folderId);
     }
 
-    // Get all active files with pagination and sorting
+    @Operation(
+        summary = "Get all active files",
+        description = "Returns the authenticated user's active files with pagination and sorting. Allowed sorting fields: fileName, createdAt and size."
+    )
     @GetMapping
     public Page<FileResponse> getUserFiles(
             Authentication authentication,
+
+            @Parameter(description = "Page number, starting from 0", example = "0")
             @RequestParam(defaultValue = "0") int page,
+
+            @Parameter(description = "Number of files per page (maximum 100)", example = "10")
             @RequestParam(defaultValue = "10") int size,
+
+            @Parameter(description = "Sorting field: fileName, createdAt or size", example = "createdAt")
             @RequestParam(defaultValue = "createdAt") String sortBy,
+
+            @Parameter(description = "Sorting direction: asc or desc", example = "desc")
             @RequestParam(defaultValue = "desc") String direction) {
 
         User user = getAuthenticatedUser(authentication);
@@ -117,11 +144,18 @@ public class FileController {
         return fileService.getUserFiles(user.getId(), pageable);
     }
 
-    // Get deleted files (Trash) with pagination
+    @Operation(
+        summary = "Get trash files",
+        description = "Returns the authenticated user's deleted files with pagination. These files can be restored or permanently deleted."
+    )
     @GetMapping("/trash")
     public Page<FileResponse> getTrashFiles(
             Authentication authentication,
+
+            @Parameter(description = "Page number, starting from 0", example = "0")
             @RequestParam(defaultValue = "0") int page,
+
+            @Parameter(description = "Number of files per page (maximum 100)", example = "10")
             @RequestParam(defaultValue = "10") int size) {
 
         User user = getAuthenticatedUser(authentication);
@@ -139,9 +173,13 @@ public class FileController {
         return fileService.getTrashFiles(user.getId(), pageable);
     }
 
-    // Get file details
+    @Operation(
+        summary = "Get file details",
+        description = "Returns the details of a specific file belonging to the authenticated user."
+    )
     @GetMapping("/{fileId}")
     public FileResponse getFileDetails(
+            @Parameter(description = "Unique ID of the file", required = true)
             @PathVariable UUID fileId,
             Authentication authentication) {
 
@@ -150,9 +188,13 @@ public class FileController {
         return fileService.getFileDetails(fileId, user.getId());
     }
 
-    // Download file
+    @Operation(
+        summary = "Download a file",
+        description = "Downloads a file owned by the authenticated user. The response contains the file content with its appropriate content type."
+    )
     @GetMapping("/{fileId}/download")
     public ResponseEntity<InputStreamResource> downloadFile(
+            @Parameter(description = "Unique ID of the file", required = true)
             @PathVariable UUID fileId,
             Authentication authentication) {
 
@@ -184,9 +226,13 @@ public class FileController {
                 .body(new InputStreamResource(inputStream));
     }
 
-    // Soft delete - Move file to Trash
+    @Operation(
+        summary = "Move file to trash",
+        description = "Soft-deletes a file. The file is moved to the trash and can be restored later."
+    )
     @DeleteMapping("/{fileId}")
     public ResponseEntity<Void> deleteFile(
+            @Parameter(description = "Unique ID of the file", required = true)
             @PathVariable UUID fileId,
             Authentication authentication) {
 
@@ -197,11 +243,18 @@ public class FileController {
         return ResponseEntity.noContent().build();
     }
 
-    // Rename file
+    @Operation(
+        summary = "Rename a file",
+        description = "Changes the name of an existing file belonging to the authenticated user."
+    )
     @PutMapping("/{fileId}/rename")
     public ResponseEntity<String> renameFile(
+            @Parameter(description = "Unique ID of the file", required = true)
             @PathVariable UUID fileId,
+
+            @Parameter(description = "New file name", example = "profile-photo.jpg", required = true)
             @RequestParam String newFileName,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
@@ -214,12 +267,21 @@ public class FileController {
         return ResponseEntity.ok("File renamed successfully");
     }
 
-    // Search active files by filename
+    @Operation(
+        summary = "Search files by name",
+        description = "Searches the authenticated user's active files using a filename and returns paginated results."
+    )
     @GetMapping("/search")
     public ResponseEntity<Page<FileResponse>> searchFiles(
+            @Parameter(description = "Filename or part of a filename to search for", example = "report")
             @RequestParam String fileName,
+
+            @Parameter(description = "Page number, starting from 0", example = "0")
             @RequestParam(defaultValue = "0") int page,
+
+            @Parameter(description = "Number of files per page (maximum 100)", example = "10")
             @RequestParam(defaultValue = "10") int size,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);
@@ -242,7 +304,10 @@ public class FileController {
         return ResponseEntity.ok(files);
     }
 
-    // Get storage usage
+    @Operation(
+        summary = "Get storage usage",
+        description = "Returns the authenticated user's storage usage, storage limit, remaining storage and usage percentage."
+    )
     @GetMapping("/storage")
     public ResponseEntity<StorageUsageResponse> getStorageUsage(
             Authentication authentication) {
@@ -275,9 +340,13 @@ public class FileController {
         return ResponseEntity.ok(response);
     }
 
-    // Restore deleted file from Trash
+    @Operation(
+        summary = "Restore a file",
+        description = "Restores a deleted file from the trash to the active files list."
+    )
     @PutMapping("/{fileId}/restore")
     public ResponseEntity<String> restoreFile(
+            @Parameter(description = "Unique ID of the file to restore", required = true)
             @PathVariable UUID fileId,
             Authentication authentication) {
 
@@ -288,9 +357,13 @@ public class FileController {
         return ResponseEntity.ok("File restored successfully");
     }
 
-    // Permanently delete file from Trash
+    @Operation(
+        summary = "Permanently delete a file",
+        description = "Permanently deletes a file from the trash. This operation cannot be undone."
+    )
     @DeleteMapping("/{fileId}/permanent")
     public ResponseEntity<String> permanentlyDeleteFile(
+            @Parameter(description = "Unique ID of the file to permanently delete", required = true)
             @PathVariable UUID fileId,
             Authentication authentication) {
 
@@ -301,11 +374,21 @@ public class FileController {
         return ResponseEntity.ok("File permanently deleted successfully");
     }
 
-    // Move file into a folder or back to root
+    @Operation(
+        summary = "Move file into a folder",
+        description = "Moves a file into the specified folder or back to the root directory if folderId is null."
+    )
     @PutMapping("/{fileId}/move")
     public ResponseEntity<String> moveFile(
+            @Parameter(description = "Unique ID of the file to move", required = true)
             @PathVariable UUID fileId,
+
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                description = "Destination folder information. Use a null folderId to move the file to the root directory.",
+                required = true
+            )
             @RequestBody MoveFileRequest request,
+
             Authentication authentication) {
 
         User user = getAuthenticatedUser(authentication);

@@ -13,14 +13,25 @@ import com.mathan.nimbusvault.service.AdminActivityLogService;
 
 import lombok.RequiredArgsConstructor;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/admin/activity-logs")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(
+    name = "Admin Activity Logs",
+    description = "ADMIN-only APIs for monitoring and reviewing user activities"
+)
 public class AdminActivityLogController {
 
     private final AdminActivityLogService adminActivityLogService;
 
+    @Operation(
+        summary = "Get all activity logs",
+        description = "Retrieves recorded user activities, including login, upload, download, sharing and deletion events. ADMIN access required."
+    )
     @GetMapping
     public List<AdminActivityLogResponse> getAllActivityLogs() {
 

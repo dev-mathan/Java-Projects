@@ -1,3 +1,4 @@
+
 services:
 
   postgres:
@@ -11,6 +12,11 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d nimbusvault"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   minio:
     image: nimbus-minio:local
@@ -43,6 +49,27 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  app:
+    image: nimbusvault:1.0
+    container_name: nimbusvault-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/nimbusvault
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: nimbus
+      MINIO_SECRET_KEY: nimbus@123
+      JWT_SECRET: ${JWT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
 
 volumes:
   pgdata:

@@ -2,7 +2,6 @@
 package com.mathan.nimbusvault.controller;
 
 import java.util.UUID;
-import com.mathan.nimbusvault.exception.ResourceNotFoundException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,13 +16,22 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mathan.nimbusvault.dto.request.PublicShareRequest;
 import com.mathan.nimbusvault.dto.response.PublicShareResponse;
 import com.mathan.nimbusvault.entity.User;
+import com.mathan.nimbusvault.exception.ResourceNotFoundException;
 import com.mathan.nimbusvault.repository.UserRepository;
 import com.mathan.nimbusvault.service.PublicFileShareService;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/shares")
+@Tag(
+    name = "Public File Sharing",
+    description = "APIs for creating and revoking public file-sharing links"
+)
 public class PublicFileShareController {
 
     private final PublicFileShareService publicFileShareService;
@@ -36,10 +44,19 @@ public class PublicFileShareController {
         this.userRepository = userRepository;
     }
 
+    // Create public sharing link
+    @Operation(
+        summary = "Create a public sharing link",
+        description = "Generates a public link for a file owned by the authenticated user. The request specifies the link expiry duration."
+    )
     @PostMapping("/files/{fileId}/public-link")
     public ResponseEntity<PublicShareResponse> createPublicLink(
+
+            @Parameter(description = "UUID of the file to share publicly", required = true)
             @PathVariable UUID fileId,
+
             @Valid @RequestBody PublicShareRequest request,
+
             Authentication authentication) {
 
         String email = authentication.getName();
@@ -54,21 +71,28 @@ public class PublicFileShareController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-@DeleteMapping("/public-link/{shareId}")
-public ResponseEntity<Void> revokePublicLink(
-        @PathVariable UUID shareId,
-        Authentication authentication) {
+    // Revoke public sharing link
+    @Operation(
+        summary = "Revoke a public sharing link",
+        description = "Revokes an existing public sharing link owned by the authenticated user. The link will no longer provide access to the file."
+    )
+    @DeleteMapping("/public-link/{shareId}")
+    public ResponseEntity<Void> revokePublicLink(
 
-    String email = authentication.getName();
+            @Parameter(description = "UUID of the public share to revoke", required = true)
+            @PathVariable UUID shareId,
 
-    User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                    "User not found"));
+            Authentication authentication) {
 
-    publicFileShareService.revokePublicLink(
-            shareId, user.getId());
+        String email = authentication.getName();
 
-    return ResponseEntity.noContent().build();
-}
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found"));
 
+        publicFileShareService.revokePublicLink(
+                shareId, user.getId());
+
+        return ResponseEntity.noContent().build();
+    }
 }

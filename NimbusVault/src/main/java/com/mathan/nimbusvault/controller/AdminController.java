@@ -21,41 +21,94 @@ import com.mathan.nimbusvault.service.AdminService;
 
 import lombok.RequiredArgsConstructor;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(
+    name = "Admin Management",
+    description = "ADMIN-only APIs for managing users, accounts and storage quotas"
+)
 public class AdminController {
 
     private final AdminService adminService;
 
+    @Operation(
+        summary = "Get admin dashboard",
+        description = "Returns a welcome message for authenticated administrators."
+    )
     @GetMapping("/dashboard")
     public String adminDashboard() {
         return "Welcome to NimbusVault Admin Dashboard!";
     }
 
+    @Operation(
+        summary = "Get all users",
+        description = "Retrieves the list of registered users in NimbusVault. ADMIN access required."
+    )
     @GetMapping("/users")
     public List<AdminUserResponse> getAllUsers() {
         return adminService.getAllUsers();
     }
 
+    @Operation(
+        summary = "Get user by ID",
+        description = "Retrieves user details using the user's UUID. ADMIN access required."
+    )
     @GetMapping("/users/{userId}")
-    public AdminUserResponse getUserById(@PathVariable UUID userId) {
+    public AdminUserResponse getUserById(
+            @Parameter(description = "UUID of the user", required = true)
+            @PathVariable UUID userId) {
         return adminService.getUserById(userId);
     }
 
+    @Operation(
+        summary = "Disable a user",
+        description = "Disables the specified user account. ADMIN access required."
+    )
     @PutMapping("/users/{userId}/disable")
-    public String disableUser(@PathVariable UUID userId) {
+    public String disableUser(
+            @Parameter(description = "UUID of the user to disable", required = true)
+            @PathVariable UUID userId) {
         return adminService.disableUser(userId);
     }
 
+    @Operation(
+        summary = "Enable a user",
+        description = "Enables a previously disabled user account. ADMIN access required."
+    )
     @PutMapping("/users/{userId}/enable")
-    public String enableUser(@PathVariable UUID userId) {
+    public String enableUser(
+            @Parameter(description = "UUID of the user to enable", required = true)
+            @PathVariable UUID userId) {
         return adminService.enableUser(userId);
     }
 
+    @Operation(
+        summary = "Change user storage quota",
+        description = "Updates the storage limit for a user. The new limit must be greater than zero and cannot be less than the user's current storage usage.",
+        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            required = true,
+            description = "New storage quota in bytes",
+            content = @Content(
+                schema = @Schema(implementation = StorageQuotaRequest.class),
+                examples = @ExampleObject(
+                    name = "Change quota",
+                    value = "{\"storageLimit\":2147483648}"
+                )
+            )
+        )
+    )
     @PutMapping("/users/{userId}/quota")
     public String changeStorageQuota(
+            @Parameter(description = "UUID of the user", required = true)
             @PathVariable UUID userId,
             @Valid @RequestBody StorageQuotaRequest request) {
 
