@@ -1,26 +1,68 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>NimbusVault - Google Login</title>
 
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-</head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
 
-<body>
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #101827, #243b55);
+        }
 
-    <h2>Welcome to NimbusVault</h2>
+        .login-container {
+            width: 380px;
+            padding: 40px;
+            background: white;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
 
-    <p>Sign in using your Google account.</p>
+        h1 {
+            color: #243b55;
+            margin-bottom: 12px;
+        }
 
-    <div id="googleButton"></div>
+        p {
+            color: #666;
+            margin-bottom: 25px;
+        }
 
-    <p id="message"></p>
+        #googleButton {
+            display: flex;
+            justify-content: center;
+        }
+
+        #message {
+            margin-top: 20px;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
 
     <script>
-
-        window.onload = function () {
+        function initializeGoogleSignIn() {
 
             google.accounts.id.initialize({
                 client_id: "276867392818-lke1em4n7ve21kiv9mfm5ip76hbrvhak.apps.googleusercontent.com",
@@ -32,72 +74,113 @@
                 {
                     theme: "outline",
                     size: "large",
-                    text: "signin_with"
+                    text: "signin_with",
+                    shape: "rectangular",
+                    width: 280
                 }
             );
-        };
+        }
 
         async function handleGoogleLogin(response) {
-        	
-        	// Display Google ID Token
-            console.log("Google ID Token:", response.credential);
 
-            document.getElementById("message").innerText =
-                "Logging in...";
+            const message = document.getElementById("message");
 
-            document.getElementById("message").innerText =
-                "Logging in...";
+            message.style.color = "#555";
+            message.innerText = "Logging in...";
 
             try {
 
-                const result = await fetch(
-                    "http://localhost:8080/api/v1/auth/google",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            idToken: response.credential
-                        })
-                    }
-                );
+                const result = await fetch("/api/v1/auth/google", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        idToken: response.credential
+                    })
+                });
 
-                // Read response as text first
                 const responseText = await result.text();
 
                 let data;
 
-                // Handle both JSON and plain-text responses
                 try {
                     data = JSON.parse(responseText);
                 } catch {
                     data = { message: responseText };
                 }
 
-                // Handle failed login
                 if (!result.ok) {
                     throw new Error(
-                        data.message || "Google login failed"
+                        data.message || "Google login failed."
                     );
                 }
 
-                // Successful login
-                document.getElementById("message").innerText =
-                    "Google login successful!";
+                if (!data.accessToken) {
+                    throw new Error(
+                        "Authentication token was not returned."
+                    );
+                }
 
-                console.log("NimbusVault Authentication:", data);
+                // Store authentication tokens
+                sessionStorage.setItem(
+                    "accessToken",
+                    data.accessToken
+                );
+
+                if (data.refreshToken) {
+                    sessionStorage.setItem(
+                        "refreshToken",
+                        data.refreshToken
+                    );
+                }
+
+                message.style.color = "green";
+                message.innerText =
+                    "Google login successful! Welcome to NimbusVault.";
+
+                // Do not print tokens in the browser console.
 
             } catch (error) {
 
-                document.getElementById("message").innerText =
-                    error.message;
+                message.style.color = "red";
+                message.innerText = error.message;
 
-                console.error("Google Login Error:", error);
             }
         }
-
     </script>
 
+    <script
+        src="https://accounts.google.com/gsi/client"
+        async
+        defer
+        onload="initializeGoogleSignIn()">
+    </script>
+
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <h1>NimbusVault</h1>
+
+        <p>Secure Cloud Storage Platform</p>
+
+        <h3>Welcome Back!</h3>
+
+        <p>Sign in using your Google account.</p>
+
+        <div id="googleButton"></div>
+
+        <div id="message"></div>
+
+        <div class="footer">
+            Your files. Your security. Your cloud.
+        </div>
+
+    </div>
+
 </body>
+
 </html>
