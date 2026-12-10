@@ -1,0 +1,501 @@
+
+/* ==============================
+   MAIN PAGE
+================================ */
+
+.login-page {
+    min-height: 100vh;
+    min-height: 100svh;
+    width: 100%;
+    padding: 24px;
+    background: #EEEFF3;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-family: 'Inter', sans-serif;
+}
+
+/* ==============================
+   MAIN CARD
+================================ */
+
+.login-card {
+    width: 100%;
+    max-width: 1100px;
+    height: min(650px, calc(100svh - 48px));
+    min-height: 540px;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    background: #FFFFFF;
+    border-radius: 14px;
+    overflow: hidden;
+
+    box-shadow: 0 15px 40px rgba(15, 23, 42, 0.12);
+}
+
+/* ==============================
+   LEFT SECTION
+================================ */
+
+.login-left {
+    background: #100D25;
+    color: #FFFFFF;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    padding: 35px 45px;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 35px;
+}
+
+.login-brand h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.brand-icon {
+    font-size: 35px;
+    color: #B99AFF;
+}
+
+.login-promo {
+    max-width: 340px;
+    text-align: center;
+}
+
+.login-promo h1 {
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 14px;
+}
+
+.login-promo p {
+    font-size: 12px;
+    line-height: 1.8;
+    color: #B8B3C9;
+    margin: 0;
+}
+
+.login-footer {
+    margin-top: 45px;
+    color: #AAA5BD;
+    font-size: 11px;
+    text-align: center;
+}
+
+/* ==============================
+   RIGHT SECTION
+================================ */
+
+.login-right {
+    background: #FFFFFF;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+}
+
+.login-form-container {
+    width: 100%;
+    max-width: 330px;
+}
+
+.login-form-container h1 {
+    text-align: center;
+    color: #171429;
+    font-size: 23px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.login-subtitle {
+    text-align: center;
+    color: #8B8797;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+/* ==============================
+   FORM FIELDS
+================================ */
+
+.login-form {
+    width: 100%;
+}
+
+.login-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+}
+
+.login-field label {
+    font-size: 12px;
+    color: #252238;
+    font-weight: 500;
+    margin-bottom: 7px;
+}
+
+.login-field input {
+    width: 100%;
+    height: 39px;
+    padding: 0 12px;
+
+    border: 1px solid #E4E2EA;
+    border-radius: 5px;
+
+    background: #FFFFFF;
+    color: #171429;
+
+    font-size: 12px;
+    outline: none;
+}
+
+.login-field input::placeholder {
+    color: #AAA5B7;
+}
+
+.login-field input:focus {
+    border-color: #7651E8;
+}
+
+/* ==============================
+   FORGOT PASSWORD
+================================ */
+
+.forgot-password {
+    text-align: right;
+    margin-top: -5px;
+    margin-bottom: 15px;
+}
+
+.forgot-password a {
+    color: #7651E8;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ==============================
+   LOGIN BUTTON
+================================ */
+
+.login-button {
+    width: 100%;
+    height: 40px;
+
+    border: none;
+    border-radius: 5px;
+
+    background: linear-gradient(90deg, #7651E8, #6840D9);
+    color: #FFFFFF;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+    margin-top: 3px;
+}
+
+.login-button:hover {
+    background: #5932C4;
+}
+
+/* ==============================
+   GOOGLE DIVIDER
+================================ */
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    margin: 16px 0;
+
+    color: #9691A1;
+    font-size: 10px;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #E4E2EA;
+}
+
+/* ==============================
+   GOOGLE BUTTON
+================================ */
+
+.google-login-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    overflow: hidden;
+}
+
+.google-login-button iframe {
+    display: block;
+    margin: 0 auto;
+}
+
+/* ==============================
+   LOGIN MESSAGE
+================================ */
+
+.login-message {
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    margin-top: 10px;
+    color: #777181;
+}
+
+/* ==============================
+   REGISTER LINK
+================================ */
+
+.register-text {
+    text-align: center;
+    font-size: 11px;
+    color: #777181;
+    margin-top: 20px;
+}
+
+.register-text a {
+    color: #7651E8;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* ==============================
+   SHORT DESKTOP SCREENS
+================================ */
+
+@media (max-height: 650px) and (min-width: 701px) {
+
+    .login-page {
+        padding: 12px;
+    }
+
+    .login-card {
+        height: calc(100svh - 24px);
+        min-height: 0;
+    }
+
+    .login-left {
+        padding: 20px 30px;
+    }
+
+    .login-right {
+        padding: 18px 30px;
+        overflow-y: auto;
+    }
+
+    .login-subtitle {
+        margin-bottom: 15px;
+    }
+
+    .login-field {
+        margin-bottom: 10px;
+    }
+
+    .register-text {
+        margin-top: 12px;
+    }
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+================================ */
+
+@media (max-width: 700px) {
+
+    body {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .login-page {
+        width: 100%;
+        min-height: 100svh;
+        height: auto;
+
+        padding: 8px;
+
+        align-items: flex-start;
+        overflow: visible;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 440px;
+
+        height: auto;
+        min-height: 0;
+
+        margin: auto;
+
+        grid-template-columns: 1fr;
+        overflow: visible;
+    }
+
+    /* Promotional section */
+
+    .login-left {
+        min-height: auto;
+        padding: 15px 16px;
+
+        border-radius: 14px 14px 0 0;
+    }
+
+    .login-brand {
+        margin-bottom: 12px;
+    }
+
+    .login-brand h2 {
+        font-size: 19px;
+    }
+
+    .brand-icon {
+        font-size: 27px;
+    }
+
+    .login-promo {
+        max-width: 300px;
+    }
+
+    .login-promo h1 {
+        font-size: 15px;
+        line-height: 1.4;
+        margin-bottom: 5px;
+    }
+
+    .login-promo p {
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .login-footer {
+        margin-top: 12px;
+        font-size: 10px;
+    }
+
+    /* Login section */
+
+    .login-right {
+        padding: 20px 22px;
+        overflow: visible;
+    }
+
+    .login-form-container {
+        max-width: 100%;
+    }
+
+    .login-form-container h1 {
+        font-size: 21px;
+        margin-bottom: 5px;
+    }
+
+    .login-subtitle {
+        font-size: 10px;
+        margin-bottom: 16px;
+    }
+
+    /* Form fields */
+
+    .login-field {
+        margin-bottom: 10px;
+    }
+
+    .login-field label {
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    .login-field input {
+        height: 38px;
+    }
+
+    .forgot-password {
+        margin-top: -3px;
+        margin-bottom: 12px;
+    }
+
+    /* Buttons */
+
+    .login-button {
+        height: 38px;
+    }
+
+    .login-divider {
+        margin: 12px 0;
+    }
+
+    .google-login-button {
+        width: 100%;
+        min-height: 40px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* Footer */
+
+    .register-text {
+        margin-top: 12px;
+    }
+}
+
+/* ==============================
+   EXTRA SMALL MOBILE
+================================ */
+
+@media (max-width: 380px) {
+
+    .login-page {
+        padding: 8px;
+    }
+
+    .login-left {
+        padding: 12px;
+    }
+
+    .login-right {
+        padding: 18px 16px;
+    }
+
+    .login-promo h1 {
+        font-size: 14px;
+    }
+
+    .login-form-container h1 {
+        font-size: 20px;
+    }
+}
