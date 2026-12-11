@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import './LoginPage.css';
 
 function LoginPage() {
@@ -10,6 +11,9 @@ function LoginPage() {
     const [message, setMessage] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+
+    // SHOW / HIDE PASSWORD
+    const [showPassword, setShowPassword] = useState(false);
 
     // NORMAL EMAIL AND PASSWORD LOGIN
     async function handleLogin(event) {
@@ -139,7 +143,6 @@ function LoginPage() {
             <div className="login-card">
 
                 {/* LEFT SECTION */}
-
                 <section className="login-left">
 
                     <div className="login-brand">
@@ -168,7 +171,6 @@ function LoginPage() {
                 </section>
 
                 {/* RIGHT SECTION */}
-
                 <section className="login-right">
 
                     <div className="login-form-container">
@@ -180,12 +182,12 @@ function LoginPage() {
                         </p>
 
                         {/* LOGIN FORM */}
-
                         <form
                             className="login-form"
                             onSubmit={handleLogin}
                         >
 
+                            {/* EMAIL FIELD */}
                             <div className="login-field">
 
                                 <label htmlFor="login-email">
@@ -205,25 +207,50 @@ function LoginPage() {
 
                             </div>
 
+                            {/* PASSWORD FIELD */}
                             <div className="login-field">
 
                                 <label htmlFor="login-password">
                                     Password
                                 </label>
 
-                                <input
-                                    id="login-password"
-                                    type="password"
-                                    placeholder="Enter your password"
-                                    value={password}
-                                    onChange={(event) =>
-                                        setPassword(event.target.value)
-                                    }
-                                    required
-                                />
+                                <div className="password-wrapper">
+
+                                    <input
+                                        id="login-password"
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
+                                        placeholder="Enter your password"
+                                        value={password}
+                                        onChange={(event) =>
+                                            setPassword(event.target.value)
+                                        }
+                                        required
+                                    />
+
+                                    <button
+                                        type="button"
+                                        className="toggle-password"
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        }
+                                    >
+                                        {showPassword
+                                            ? <EyeOff size={19} />
+                                            : <Eye size={19} />}
+                                    </button>
+
+                                </div>
 
                             </div>
 
+                            {/* FORGOT PASSWORD */}
                             <div className="forgot-password">
 
                                 <Link to="/forgot-password">
@@ -242,20 +269,17 @@ function LoginPage() {
                         </form>
 
                         {/* GOOGLE DIVIDER */}
-
                         <div className="login-divider">
                             <span>or continue with</span>
                         </div>
 
                         {/* GOOGLE SIGN-IN BUTTON */}
-
                         <div
                             className="google-login-button"
                             ref={googleButtonRef}
                         ></div>
 
                         {/* LOGIN MESSAGE */}
-
                         {message && (
                             <p className="login-message">
                                 {message}
@@ -263,15 +287,12 @@ function LoginPage() {
                         )}
 
                         {/* REGISTER LINK */}
-
                         <p className="register-text">
-
                             Don't have an account?
 
                             <Link to="/register">
                                 {' '}Create account
                             </Link>
-
                         </p>
 
                     </div>
