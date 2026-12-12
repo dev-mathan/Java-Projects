@@ -59,7 +59,6 @@ public class SecurityConfig {
         );
 
         configuration.setAllowCredentials(false);
-
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =
@@ -105,16 +104,25 @@ public class SecurityConfig {
                             "/webjars/**",
                             "/google-login.html",
                             "/api/v1/public/shares/**",
+
+                            // Authentication endpoints
                             "/api/v1/auth/register",
                             "/api/v1/auth/login",
                             "/api/v1/auth/refresh-token",
                             "/api/v1/auth/verify-email",
+
+                            // Password recovery endpoints
                             "/api/v1/auth/forgot-password",
                             "/api/v1/auth/forgot-password/**",
-                            "/api/v1/auth/verify-mobile-otp",
+                            "/api/v1/auth/verify-password-reset-link",
                             "/api/v1/auth/reset-password",
+
+                            // Mobile and email verification
+                            "/api/v1/auth/verify-mobile-otp",
                             "/api/v1/auth/resend-mobile-otp",
                             "/api/v1/auth/resend-email-verification",
+
+                            // Google authentication
                             "/api/v1/auth/google"
                     ).permitAll()
 

@@ -1,6 +1,7 @@
 
 package com.mathan.nimbusvault.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,9 +13,12 @@ public interface PasswordResetOtpRepository
         extends JpaRepository<PasswordResetOtp, UUID> {
 
     Optional<PasswordResetOtp> findByOtpAndUserId(
-            String otp, UUID userId);
+            String otp,
+            UUID userId);
 
     Optional<PasswordResetOtp>
     findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
             UUID userId);
+
+    List<PasswordResetOtp> findByUserIdAndUsedFalse(UUID userId);
 }

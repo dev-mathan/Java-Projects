@@ -127,10 +127,13 @@ function RegisterPage() {
             }
 
             // REGISTRATION SUCCESS
-            navigate('/login', {
+            // Navigate to account verification page
+            navigate('/verify-account', {
                 state: {
+                    email: email.trim(),
+                    mobileNumber: mobileNumber.trim(),
                     message: data.message ||
-                        'Account created successfully. Please log in.'
+                        'Account created successfully. Please verify your account.'
                 }
             });
 

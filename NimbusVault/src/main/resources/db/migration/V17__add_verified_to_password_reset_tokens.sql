@@ -1,0 +1,1 @@
+ALTER TABLE password_reset_tokens ADD COLUMN verified BOOLEAN NOT NULL DEFAULT FALSE;

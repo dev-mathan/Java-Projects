@@ -33,6 +33,9 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private boolean used = false;
 
+    @Column(nullable = false)
+    private boolean verified = false;
+
     private LocalDateTime createdAt;
 
     @PrePersist
