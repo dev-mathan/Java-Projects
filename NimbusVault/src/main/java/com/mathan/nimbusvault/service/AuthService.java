@@ -17,7 +17,7 @@ import com.mathan.nimbusvault.dto.request.RefreshTokenRequest;
 import com.mathan.nimbusvault.dto.request.RegisterRequest;
 import com.mathan.nimbusvault.dto.request.ResendEmailVerificationRequest;
 import com.mathan.nimbusvault.dto.request.ResetPasswordRequest;
-import com.mathan.nimbusvault.dto.request.VerifyMobileRequest;
+import com.mathan.nimbusvault.dto.request.SendPasswordResetOtpRequest;
 import com.mathan.nimbusvault.dto.request.VerifyMobileOtpRequest;
 import com.mathan.nimbusvault.dto.request.VerifyPasswordResetOtpRequest;
 import com.mathan.nimbusvault.dto.response.AuthResponse;
@@ -67,50 +67,69 @@ public class AuthService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
-    // =========================================================
-    // REGISTER
-    // =========================================================
 
-    @Transactional
-    public void register(RegisterRequest request) {
+@Transactional
+public void register(RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())
-                || userRepository.existsByMobileNumber(request.getMobileNumber())) {
+    // Check duplicate email or mobile number
+    if (userRepository.existsByEmail(request.getEmail())
+            || userRepository.existsByMobileNumber(request.getMobileNumber())) {
 
-            throw new RuntimeException(
-                    "Email or mobile number already registered");
-        }
-
-        User user = new User();
-
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setAuthProvider(AuthProvider.LOCAL);
-        user.setRole(Role.USER);
-        user.setMobileNumber(request.getMobileNumber());
-
-        // Mobile verification is optional during registration.
-        user.setMobileVerified(false);
-
-        user = userRepository.save(user);
-
-        String emailToken = UUID.randomUUID().toString();
-
-        EmailVerificationToken verificationToken =
-                new EmailVerificationToken();
-
-        verificationToken.setToken(emailToken);
-        verificationToken.setUser(user);
-        verificationToken.setExpiryDate(
-                LocalDateTime.now().plusMinutes(15));
-
-        emailVerificationTokenRepository.save(verificationToken);
-
-        mailService.sendEmailVerification(
-                user.getEmail(),
-                emailToken);
+        throw new RuntimeException(
+                "Email or mobile number already registered");
     }
+
+    // Create user
+    User user = new User();
+
+    user.setName(request.getName());
+    user.setEmail(request.getEmail());
+    user.setPassword(passwordEncoder.encode(request.getPassword()));
+    user.setAuthProvider(AuthProvider.LOCAL);
+    user.setRole(Role.USER);
+    user.setMobileNumber(request.getMobileNumber());
+    user.setMobileVerified(false);
+
+    user = userRepository.save(user);
+
+    // Create email verification token
+    String emailToken = UUID.randomUUID().toString();
+
+    EmailVerificationToken verificationToken =
+            new EmailVerificationToken();
+
+    verificationToken.setToken(emailToken);
+    verificationToken.setUser(user);
+    verificationToken.setExpiryDate(
+            LocalDateTime.now().plusMinutes(15));
+
+    emailVerificationTokenRepository.save(verificationToken);
+
+    // Send email verification
+    mailService.sendEmailVerification(
+            user.getEmail(),
+            emailToken);
+
+    // Generate mobile verification OTP
+    String mobileOtp = String.format(
+            "%06d",
+            secureRandom.nextInt(1_000_000));
+
+    MobileVerificationOtp mobileVerificationOtp =
+            new MobileVerificationOtp();
+
+    mobileVerificationOtp.setOtp(mobileOtp);
+    mobileVerificationOtp.setUser(user);
+    mobileVerificationOtp.setExpiryDate(
+            LocalDateTime.now().plusMinutes(5));
+
+    mobileVerificationOtpRepository.save(mobileVerificationOtp);
+
+    // Send mobile OTP through SMS
+    smsService.sendOtp(
+            user.getMobileNumber(),
+            mobileOtp);
+}
 
     // =========================================================
     // LOGIN
@@ -133,13 +152,10 @@ public class AuthService {
             throw new RuntimeException("Account is disabled");
         }
 
-        // Email verification is mandatory.
         if (!Boolean.TRUE.equals(user.getEmailVerified())) {
             throw new RuntimeException(
                     "Please verify your email before logging in");
         }
-
-        // Mobile verification is not required for login.
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
@@ -223,9 +239,9 @@ public class AuthService {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("Email not registered"));
+                        new ResourceNotFoundException(
+                                "Email not registered"));
 
-        // Invalidate previous unused password-reset OTPs.
         List<PasswordResetOtp> oldOtps =
                 passwordResetOtpRepository
                         .findByUserIdAndUsedFalse(user.getId());
@@ -234,7 +250,6 @@ public class AuthService {
             oldOtp.setUsed(true);
         }
 
-        // Invalidate previous unused password-reset tokens.
         List<PasswordResetToken> oldTokens =
                 passwordResetTokenRepository
                         .findByUserIdAndUsedFalse(user.getId());
@@ -243,7 +258,6 @@ public class AuthService {
             oldToken.setUsed(true);
         }
 
-        // Generate a new email reset token.
         String token = UUID.randomUUID().toString();
 
         PasswordResetToken resetToken =
@@ -258,8 +272,6 @@ public class AuthService {
 
         passwordResetTokenRepository.save(resetToken);
 
-        // Send only the email link at this stage.
-        // SMS OTP is generated after email-link verification.
         mailService.sendPasswordResetLink(
                 user.getEmail(),
                 token);
@@ -277,78 +289,62 @@ public class AuthService {
         PasswordResetToken resetToken =
                 passwordResetTokenRepository.findByToken(token)
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new ResourceNotFoundException(
                                         "Invalid password reset link"));
 
         if (resetToken.isUsed()) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Password reset link has already been used");
         }
 
         if (resetToken.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Password reset link has expired");
         }
 
         resetToken.setVerified(true);
 
-        return "Email reset link verified successfully. Please enter your registered mobile number.";
+        return "Email reset link verified successfully. You can now request an email OTP.";
     }
 
     // =========================================================
-    // VERIFY REGISTERED MOBILE AND GENERATE PASSWORD RESET OTP
+    // SEND PASSWORD RESET OTP TO EMAIL
     // =========================================================
 
     @Transactional
-    public String verifyMobileAndGenerateOtp(VerifyMobileRequest request) {
+    public String sendPasswordResetOtp(
+            SendPasswordResetOtpRequest request) {
 
         if (!rateLimitService.allowForgotPasswordAttempt()) {
             throw new RateLimitExceededException(
                     "Too many password reset attempts. Please try again later.");
         }
 
-        User user = userRepository
-                .findByEmailAndMobileNumber(
-                        request.getEmail(),
-                        request.getMobileNumber())
+        User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "Invalid email or mobile number"));
+                        new ResourceNotFoundException(
+                                "Email not registered"));
 
-        // Require a verified, valid email reset link.
         PasswordResetToken resetToken =
                 passwordResetTokenRepository
                         .findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new IllegalStateException(
                                         "Please verify your email reset link first"));
 
         if (resetToken.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Password reset email link has expired");
         }
 
-        // Mobile verification is not required.
-        // Matching the registered mobile number is sufficient.
+        invalidateUnusedPasswordResetOtps(user.getId());
 
-        // Invalidate previous unused password-reset OTPs.
-        List<PasswordResetOtp> oldOtps =
-                passwordResetOtpRepository
-                        .findByUserIdAndUsedFalse(user.getId());
-
-        for (PasswordResetOtp oldOtp : oldOtps) {
-            oldOtp.setUsed(true);
-        }
-
-        // Generate a six-digit OTP.
-        String otp = String.format(
-                "%06d",
-                secureRandom.nextInt(1_000_000));
+        String otp = generateOtp();
 
         PasswordResetOtp resetOtp =
                 new PasswordResetOtp();
@@ -362,81 +358,67 @@ public class AuthService {
 
         passwordResetOtpRepository.save(resetOtp);
 
-        // Send OTP to the registered mobile number.
-        smsService.sendOtp(
-                user.getMobileNumber(),
+        mailService.sendPasswordResetOtp(
+                user.getEmail(),
                 otp);
 
-        return "OTP sent to your registered mobile number. It expires in 5 minutes.";
+        return "Password reset OTP sent to your registered email. It expires in 5 minutes.";
     }
 
     // =========================================================
-    // RESEND PASSWORD RESET OTP
+    // RESEND PASSWORD RESET EMAIL OTP
     // =========================================================
 
     @Transactional
-    public String resendPasswordResetOtp(VerifyMobileRequest request) {
+    public String resendPasswordResetOtp(
+            SendPasswordResetOtpRequest request) {
 
         if (!rateLimitService.allowForgotPasswordAttempt()) {
             throw new RateLimitExceededException(
                     "Too many password reset attempts. Please try again later.");
         }
 
-        User user = userRepository
-                .findByEmailAndMobileNumber(
-                        request.getEmail(),
-                        request.getMobileNumber())
+        User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "Invalid email or mobile number"));
+                        new ResourceNotFoundException(
+                                "Email not registered"));
 
-        // Email link must already be verified.
         PasswordResetToken resetToken =
                 passwordResetTokenRepository
                         .findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new IllegalStateException(
                                         "Please verify your email reset link first"));
 
         if (resetToken.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException(
-                    "Password reset email link has expired. Please request a new link.");
+            throw new IllegalStateException(
+                    "Password reset email link has expired");
         }
 
-        // Invalidate all previous unused OTPs.
-        List<PasswordResetOtp> oldOtps =
-                passwordResetOtpRepository
-                        .findByUserIdAndUsedFalse(user.getId());
+        invalidateUnusedPasswordResetOtps(user.getId());
 
-        for (PasswordResetOtp oldOtp : oldOtps) {
-            oldOtp.setUsed(true);
-        }
+        String otp = generateOtp();
 
-        // Generate a new OTP.
-        String otp = String.format(
-                "%06d",
-                secureRandom.nextInt(1_000_000));
-
-        PasswordResetOtp newOtp =
+        PasswordResetOtp resetOtp =
                 new PasswordResetOtp();
 
-        newOtp.setOtp(otp);
-        newOtp.setUser(user);
-        newOtp.setExpiryDate(
+        resetOtp.setOtp(otp);
+        resetOtp.setUser(user);
+        resetOtp.setExpiryDate(
                 LocalDateTime.now().plusMinutes(5));
-        newOtp.setVerified(false);
-        newOtp.setUsed(false);
+        resetOtp.setVerified(false);
+        resetOtp.setUsed(false);
 
-        passwordResetOtpRepository.save(newOtp);
+        passwordResetOtpRepository.save(resetOtp);
 
-        smsService.sendOtp(
-                user.getMobileNumber(),
+        mailService.sendPasswordResetOtp(
+                user.getEmail(),
                 otp);
 
-        return "A new password reset OTP has been sent. The previous OTP is no longer valid.";
+        return "A new password reset OTP has been sent to your registered email.";
     }
 
     // =========================================================
@@ -448,10 +430,10 @@ public class AuthService {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
         if (Boolean.TRUE.equals(user.getMobileVerified())) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Mobile number is already verified");
         }
 
@@ -461,16 +443,16 @@ public class AuthService {
                                 request.getOtp(),
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException("Invalid OTP"));
+                                new InvalidCredentialsException("Invalid OTP"));
 
         if (mobileOtp.isUsed()) {
-            throw new RuntimeException("OTP already used");
+            throw new IllegalStateException("OTP already used");
         }
 
         if (mobileOtp.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException("OTP has expired");
+            throw new IllegalStateException("OTP has expired");
         }
 
         mobileOtp.setUsed(true);
@@ -480,7 +462,7 @@ public class AuthService {
     }
 
     // =========================================================
-    // VERIFY PASSWORD RESET SMS OTP
+    // VERIFY PASSWORD RESET EMAIL OTP
     // =========================================================
 
     @Transactional
@@ -489,21 +471,20 @@ public class AuthService {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
-        // Email reset link must already be verified.
         PasswordResetToken resetToken =
                 passwordResetTokenRepository
                         .findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new IllegalStateException(
                                         "Please verify your email reset link first"));
 
         if (resetToken.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Password reset email link has expired");
         }
 
@@ -513,25 +494,26 @@ public class AuthService {
                                 request.getOtp(),
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException("Invalid OTP"));
+                                new InvalidCredentialsException(
+                                        "Invalid password reset OTP"));
 
         if (resetOtp.isUsed()) {
-            throw new RuntimeException("OTP already used");
+            throw new IllegalStateException("OTP already used");
         }
 
         if (resetOtp.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException("OTP has expired");
+            throw new IllegalStateException("OTP has expired");
         }
 
         resetOtp.setVerified(true);
 
-        return "Password reset SMS OTP verified successfully.";
+        return "Password reset email OTP verified successfully.";
     }
 
     // =========================================================
-    // RESET PASSWORD - EMAIL LINK AND SMS OTP REQUIRED
+    // RESET PASSWORD
     // =========================================================
 
     @Transactional
@@ -539,52 +521,52 @@ public class AuthService {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
-        // Check the latest verified, unused email reset token.
         PasswordResetToken resetToken =
                 passwordResetTokenRepository
                         .findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new IllegalStateException(
                                         "Please verify your password reset email link first"));
 
-        // Check the latest verified, unused SMS OTP.
         PasswordResetOtp resetOtp =
                 passwordResetOtpRepository
                         .findFirstByUserIdAndVerifiedTrueAndUsedFalseOrderByCreatedAtDesc(
                                 user.getId())
                         .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Please verify your SMS OTP first"));
+                                new IllegalStateException(
+                                        "Please verify your email OTP first"));
 
         LocalDateTime now = LocalDateTime.now();
 
         if (resetToken.getExpiryDate().isBefore(now)) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Password reset email link has expired");
         }
 
         if (resetOtp.getExpiryDate().isBefore(now)) {
-            throw new RuntimeException(
-                    "Password reset SMS OTP has expired");
+            throw new IllegalStateException(
+                    "Password reset email OTP has expired");
         }
 
         if (!request.getNewPassword()
                 .equals(request.getConfirmPassword())) {
 
-            throw new RuntimeException("Passwords do not match");
+            throw new IllegalArgumentException(
+                    "Passwords do not match");
         }
 
         user.setPassword(
                 passwordEncoder.encode(request.getNewPassword()));
 
-        // Mark both verification records as used.
         resetToken.setUsed(true);
         resetOtp.setUsed(true);
 
-        return "Password reset successfully";
+        mailService.sendPasswordResetSuccess(user.getEmail());
+
+        return "Password reset successfully. A confirmation email has been sent.";
     }
 
     // =========================================================
@@ -598,20 +580,20 @@ public class AuthService {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
         if (!passwordEncoder.matches(
                 request.getCurrentPassword(),
                 user.getPassword())) {
 
-            throw new RuntimeException(
+            throw new InvalidCredentialsException(
                     "Current password is incorrect");
         }
 
         if (!request.getNewPassword()
                 .equals(request.getConfirmPassword())) {
 
-            throw new RuntimeException(
+            throw new IllegalArgumentException(
                     "New passwords do not match");
         }
 
@@ -619,7 +601,7 @@ public class AuthService {
                 request.getNewPassword(),
                 user.getPassword())) {
 
-            throw new RuntimeException(
+            throw new IllegalArgumentException(
                     "New password must be different from current password");
         }
 
@@ -630,7 +612,7 @@ public class AuthService {
     }
 
     // =========================================================
-    // RESEND MOBILE VERIFICATION OTP (REGISTRATION)
+    // RESEND MOBILE VERIFICATION OTP (REGISTRATION ONLY)
     // =========================================================
 
     @Transactional
@@ -641,7 +623,7 @@ public class AuthService {
                         new ResourceNotFoundException("User not found"));
 
         if (Boolean.TRUE.equals(user.getMobileVerified())) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Mobile number is already verified");
         }
 
@@ -653,9 +635,7 @@ public class AuthService {
             oldOtp.setUsed(true);
         }
 
-        String otp = String.format(
-                "%06d",
-                secureRandom.nextInt(1_000_000));
+        String otp = generateOtp();
 
         MobileVerificationOtp mobileOtp =
                 new MobileVerificationOtp();
@@ -684,25 +664,24 @@ public class AuthService {
         EmailVerificationToken verificationToken =
                 emailVerificationTokenRepository.findByToken(token)
                         .orElseThrow(() ->
-                                new RuntimeException(
+                                new ResourceNotFoundException(
                                         "Invalid email verification link"));
 
         if (verificationToken.isUsed()) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Email verification link has already been used");
         }
 
         if (verificationToken.getExpiryDate()
                 .isBefore(LocalDateTime.now())) {
 
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Email verification link has expired");
         }
 
         User user = verificationToken.getUser();
 
         user.setEmailVerified(true);
-
         verificationToken.setUsed(true);
 
         return "Email verified successfully";
@@ -718,10 +697,10 @@ public class AuthService {
 
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
         if (Boolean.TRUE.equals(user.getEmailVerified())) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "Email is already verified");
         }
 
@@ -742,5 +721,26 @@ public class AuthService {
                 emailToken);
 
         return "New email verification link sent successfully";
+    }
+
+    // =========================================================
+    // PRIVATE HELPER METHODS
+    // =========================================================
+
+    private String generateOtp() {
+        return String.format(
+                "%06d",
+                secureRandom.nextInt(1_000_000));
+    }
+
+    private void invalidateUnusedPasswordResetOtps(UUID userId) {
+
+        List<PasswordResetOtp> oldOtps =
+                passwordResetOtpRepository
+                        .findByUserIdAndUsedFalse(userId);
+
+        for (PasswordResetOtp oldOtp : oldOtps) {
+            oldOtp.setUsed(true);
+        }
     }
 }

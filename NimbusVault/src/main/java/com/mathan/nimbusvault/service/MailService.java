@@ -103,4 +103,40 @@ public class MailService {
 
         mailSender.send(message);
     }
+ // Password reset OTP email
+    public void sendPasswordResetOtp(String email, String otp) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(email);
+        message.setSubject("NimbusVault - Password Reset OTP");
+
+        message.setText(
+                "Hello,\n\n" +
+                "Your NimbusVault password reset OTP is: " + otp + "\n\n" +
+                "This OTP is valid for 5 minutes.\n\n" +
+                "If you did not request this, please ignore this email.\n\n" +
+                "Regards,\nNimbusVault Team"
+        );
+
+        mailSender.send(message);
+    }
+
+    // Password reset success confirmation email
+    public void sendPasswordResetSuccess(String email) {
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(email);
+        message.setSubject("NimbusVault - Password Changed Successfully");
+
+        message.setText(
+                "Hello,\n\n" +
+                "Your NimbusVault password has been changed successfully.\n\n" +
+                "If you did not make this change, please contact our support team immediately.\n\n" +
+                "Regards,\nNimbusVault Team"
+        );
+
+        mailSender.send(message);
+    }
 }

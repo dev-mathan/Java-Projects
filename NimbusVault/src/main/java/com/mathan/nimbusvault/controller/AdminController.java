@@ -40,6 +40,10 @@ public class AdminController {
 
     private final AdminService adminService;
 
+    // =========================================================
+    // ADMIN DASHBOARD
+    // =========================================================
+
     @Operation(
         summary = "Get admin dashboard",
         description = "Returns a welcome message for authenticated administrators."
@@ -48,6 +52,10 @@ public class AdminController {
     public String adminDashboard() {
         return "Welcome to NimbusVault Admin Dashboard!";
     }
+
+    // =========================================================
+    // GET ALL USERS
+    // =========================================================
 
     @Operation(
         summary = "Get all users",
@@ -58,6 +66,10 @@ public class AdminController {
         return adminService.getAllUsers();
     }
 
+    // =========================================================
+    // GET USER BY ID
+    // =========================================================
+
     @Operation(
         summary = "Get user by ID",
         description = "Retrieves user details using the user's UUID. ADMIN access required."
@@ -66,8 +78,13 @@ public class AdminController {
     public AdminUserResponse getUserById(
             @Parameter(description = "UUID of the user", required = true)
             @PathVariable UUID userId) {
+
         return adminService.getUserById(userId);
     }
+
+    // =========================================================
+    // DISABLE USER
+    // =========================================================
 
     @Operation(
         summary = "Disable a user",
@@ -77,8 +94,13 @@ public class AdminController {
     public String disableUser(
             @Parameter(description = "UUID of the user to disable", required = true)
             @PathVariable UUID userId) {
+
         return adminService.disableUser(userId);
     }
+
+    // =========================================================
+    // ENABLE USER
+    // =========================================================
 
     @Operation(
         summary = "Enable a user",
@@ -88,8 +110,13 @@ public class AdminController {
     public String enableUser(
             @Parameter(description = "UUID of the user to enable", required = true)
             @PathVariable UUID userId) {
+
         return adminService.enableUser(userId);
     }
+
+    // =========================================================
+    // CHANGE STORAGE QUOTA
+    // =========================================================
 
     @Operation(
         summary = "Change user storage quota",
@@ -117,7 +144,28 @@ public class AdminController {
                 request.storageLimit());
     }
 
+    // =========================================================
+    // PROMOTE USER TO ADMIN
+    // =========================================================
+
+    @Operation(
+        summary = "Promote user to ADMIN",
+        description = "Promotes an enabled, email-verified USER account to ADMIN. ADMIN access required."
+    )
+    @PutMapping("/users/{userId}/promote")
+    public String promoteUserToAdmin(
+            @Parameter(description = "UUID of the user to promote", required = true)
+            @PathVariable UUID userId) {
+
+        return adminService.promoteUserToAdmin(userId);
+    }
+
+    // =========================================================
+    // STORAGE QUOTA REQUEST
+    // =========================================================
+
     public record StorageQuotaRequest(
+
             @NotNull(message = "Storage limit is required")
             @Positive(message = "Storage limit must be greater than zero")
             Long storageLimit) {

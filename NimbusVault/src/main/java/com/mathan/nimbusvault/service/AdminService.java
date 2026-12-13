@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mathan.nimbusvault.dto.response.AdminUserResponse;
 import com.mathan.nimbusvault.entity.User;
+import com.mathan.nimbusvault.enums.Role;
 import com.mathan.nimbusvault.exception.ResourceNotFoundException;
 import com.mathan.nimbusvault.repository.UserRepository;
 
@@ -76,6 +77,32 @@ public class AdminService {
         userRepository.save(user);
 
         return "User storage quota updated successfully";
+    }
+
+    @Transactional
+    public String promoteUserToAdmin(UUID userId) {
+
+        User user = findUser(userId);
+
+        if (user.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException(
+                    "User is already an ADMIN");
+        }
+
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            throw new IllegalArgumentException(
+                    "Cannot promote a disabled account");
+        }
+
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new IllegalArgumentException(
+                    "User must verify their email before promotion");
+        }
+
+        user.setRole(Role.ADMIN);
+        userRepository.save(user);
+
+        return "User promoted to ADMIN successfully";
     }
 
     private User findUser(UUID userId) {

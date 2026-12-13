@@ -19,15 +19,14 @@ import com.mathan.nimbusvault.dto.request.RefreshTokenRequest;
 import com.mathan.nimbusvault.dto.request.RegisterRequest;
 import com.mathan.nimbusvault.dto.request.ResendEmailVerificationRequest;
 import com.mathan.nimbusvault.dto.request.ResetPasswordRequest;
+import com.mathan.nimbusvault.dto.request.SendPasswordResetOtpRequest;
 import com.mathan.nimbusvault.dto.request.VerifyMobileOtpRequest;
-import com.mathan.nimbusvault.dto.request.VerifyMobileRequest;
 import com.mathan.nimbusvault.dto.request.VerifyPasswordResetOtpRequest;
 import com.mathan.nimbusvault.dto.response.AuthResponse;
 import com.mathan.nimbusvault.service.AuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -100,51 +99,13 @@ public class AuthController {
     // CHECK EMAIL FOR PASSWORD RECOVERY
     @Operation(
         summary = "Check email for password recovery",
-        description = "Checks whether the supplied email belongs to an existing account."
+        description = "Checks whether the supplied email belongs to an existing account and sends a password-reset link."
     )
     @PostMapping("/forgot-password/check-email")
     public ResponseEntity<String> checkEmail(
             @Valid @RequestBody CheckEmailRequest request) {
 
         return ResponseEntity.ok(authService.checkEmail(request));
-    }
-
-    // VERIFY REGISTERED MOBILE AND SEND RESET LINK + SMS OTP
-    @Operation(
-        summary = "Verify registered mobile number",
-        description = "Validates the registered email and mobile number, then sends a password-reset link by email and an OTP by SMS."
-    )
-    @PostMapping("/forgot-password/verify-mobile")
-    public ResponseEntity<String> verifyMobileAndGenerateOtp(
-            @Valid @RequestBody VerifyMobileRequest request) {
-
-        return ResponseEntity.ok(
-                authService.verifyMobileAndGenerateOtp(request));
-    }
-
-    // VERIFY OPTIONAL REGISTRATION MOBILE OTP
-    @Operation(
-        summary = "Verify registration mobile OTP",
-        description = "Validates the OTP sent for optional mobile verification."
-    )
-    @PostMapping("/verify-mobile-otp")
-    public ResponseEntity<String> verifyMobileOtp(
-            @Valid @RequestBody VerifyMobileOtpRequest request) {
-
-        return ResponseEntity.ok(authService.verifyMobileOtp(request));
-    }
-
-    // VERIFY PASSWORD RESET SMS OTP
-    @Operation(
-        summary = "Verify password reset SMS OTP",
-        description = "Validates the SMS OTP required for password recovery."
-    )
-    @PostMapping("/forgot-password/verify-otp")
-    public ResponseEntity<String> verifyPasswordResetOtp(
-            @Valid @RequestBody VerifyPasswordResetOtpRequest request) {
-
-        return ResponseEntity.ok(
-                authService.verifyPasswordResetOtp(request));
     }
 
     // VERIFY PASSWORD RESET EMAIL LINK
@@ -165,10 +126,49 @@ public class AuthController {
                 authService.verifyPasswordResetLink(token));
     }
 
+    // SEND PASSWORD RESET OTP TO EMAIL
+    @Operation(
+        summary = "Send password reset email OTP",
+        description = "Sends a six-digit password-reset OTP to the registered email after the reset link is verified."
+    )
+    @PostMapping("/forgot-password/send-otp")
+    public ResponseEntity<String> sendPasswordResetOtp(
+            @Valid @RequestBody SendPasswordResetOtpRequest request) {
+
+        return ResponseEntity.ok(
+                authService.sendPasswordResetOtp(request));
+    }
+
+    // VERIFY PASSWORD RESET EMAIL OTP
+    @Operation(
+        summary = "Verify password reset email OTP",
+        description = "Validates the OTP sent to the registered email."
+    )
+    @PostMapping("/forgot-password/verify-otp")
+    public ResponseEntity<String> verifyPasswordResetOtp(
+            @Valid @RequestBody VerifyPasswordResetOtpRequest request) {
+
+        return ResponseEntity.ok(
+                authService.verifyPasswordResetOtp(request));
+    }
+
+    // RESEND PASSWORD RESET EMAIL OTP
+    @Operation(
+        summary = "Resend password reset email OTP",
+        description = "Generates a new email OTP and invalidates the previous OTP."
+    )
+    @PostMapping("/forgot-password/resend-otp")
+    public ResponseEntity<String> resendPasswordResetOtp(
+            @Valid @RequestBody SendPasswordResetOtpRequest request) {
+
+        return ResponseEntity.ok(
+                authService.resendPasswordResetOtp(request));
+    }
+
     // RESET PASSWORD
     @Operation(
         summary = "Reset password",
-        description = "Sets a new password only after successful email-link and SMS OTP verification."
+        description = "Sets a new password after successful email-link and email-OTP verification."
     )
     @PostMapping("/reset-password")
     public ResponseEntity<String> resetPassword(
@@ -194,18 +194,30 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    // RESEND MOBILE VERIFICATION OTP
+    // VERIFY OPTIONAL REGISTRATION MOBILE OTP
     @Operation(
-        summary = "Resend mobile OTP",
+        summary = "Verify registration mobile OTP",
+        description = "Validates the OTP sent for optional mobile verification during registration."
+    )
+    @PostMapping("/verify-mobile-otp")
+    public ResponseEntity<String> verifyMobileOtp(
+            @Valid @RequestBody VerifyMobileOtpRequest request) {
+
+        return ResponseEntity.ok(authService.verifyMobileOtp(request));
+    }
+
+    // RESEND REGISTRATION MOBILE OTP
+    @Operation(
+        summary = "Resend registration mobile OTP",
         description = "Resends an OTP to the mobile number associated with the supplied email."
     )
     @PostMapping("/resend-mobile-otp")
-    public String resendMobileOtp(
+    public ResponseEntity<String> resendMobileOtp(
             @RequestBody Map<String, String> request) {
 
         String email = request.get("email");
 
-        return authService.resendMobileOtp(email);
+        return ResponseEntity.ok(authService.resendMobileOtp(email));
     }
 
     // VERIFY REGISTRATION EMAIL
@@ -237,18 +249,4 @@ public class AuthController {
         return ResponseEntity.ok(
                 authService.resendEmailVerification(request));
     }
-
-    // RESEND PASSWORD RESET OTP
-    @Operation(
-        summary = "Resend password reset OTP",
-        description = "Generates a new SMS OTP after email reset-link verification. Invalidates the previous OTP."
-    )
-    @PostMapping("/forgot-password/resend-otp")
-    public ResponseEntity<String> resendPasswordResetOtp(
-            @Valid @RequestBody VerifyMobileRequest request) {
-
-        return ResponseEntity.ok(
-                authService.resendPasswordResetOtp(request));
-    }
-
 }
