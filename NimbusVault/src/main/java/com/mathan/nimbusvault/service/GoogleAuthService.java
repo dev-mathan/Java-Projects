@@ -120,7 +120,8 @@ public class GoogleAuthService {
         return new AuthResponse(
                 accessToken,
                 refreshToken.getToken(),
-                "Bearer"
+                "Bearer",
+                user.getRole().name()
         );
     }
 

@@ -1,18 +1,48 @@
+
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import RegisterPage from '../pages/RegisterPage';
 import LoginPage from '../pages/LoginPage';
+import UserDashboard from '../pages/UserDashboard';
+import AdminDashboard from '../pages/AdminDashboard';
 
 function AppRoutes() {
     return (
         <BrowserRouter>
             <Routes>
 
-                <Route path="/" element={<Navigate to="/register" />} />
+                <Route
+                    path="/"
+                    element={<Navigate to="/register" replace />}
+                />
 
-                <Route path="/register" element={<RegisterPage />} />
+                <Route
+                    path="/register"
+                    element={<RegisterPage />}
+                />
 
-                <Route path="/login" element={<LoginPage />} />
+                <Route
+                    path="/login"
+                    element={<LoginPage />}
+                />
+
+                {/* USER DASHBOARD */}
+                <Route
+                    path="/user/dashboard"
+                    element={<UserDashboard />}
+                />
+
+                {/* ADMIN DASHBOARD */}
+                <Route
+                    path="/admin/dashboard"
+                    element={<AdminDashboard />}
+                />
+
+                {/* UNKNOWN ROUTES */}
+                <Route
+                    path="*"
+                    element={<Navigate to="/login" replace />}
+                />
 
             </Routes>
         </BrowserRouter>

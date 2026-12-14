@@ -67,69 +67,37 @@ public class AuthService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    // =========================================================
+    // REGISTER
+    // =========================================================
 
-@Transactional
-public void register(RegisterRequest request) {
+    @Transactional
+    public void register(RegisterRequest request) {
 
-    // Check duplicate email or mobile number
-    if (userRepository.existsByEmail(request.getEmail())
-            || userRepository.existsByMobileNumber(request.getMobileNumber())) {
+        // Check duplicate email or mobile number
+        if (userRepository.existsByEmail(request.getEmail())
+                || userRepository.existsByMobileNumber(request.getMobileNumber())) {
 
-        throw new RuntimeException(
-                "Email or mobile number already registered");
+            throw new RuntimeException(
+                    "Email or mobile number already registered");
+        }
+
+        // Create user
+        User user = new User();
+
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setAuthProvider(AuthProvider.LOCAL);
+        user.setRole(Role.USER);
+        user.setMobileNumber(request.getMobileNumber());
+
+        // Verification is no longer required during registration
+        user.setEmailVerified(true);
+        user.setMobileVerified(false);
+
+        userRepository.save(user);
     }
-
-    // Create user
-    User user = new User();
-
-    user.setName(request.getName());
-    user.setEmail(request.getEmail());
-    user.setPassword(passwordEncoder.encode(request.getPassword()));
-    user.setAuthProvider(AuthProvider.LOCAL);
-    user.setRole(Role.USER);
-    user.setMobileNumber(request.getMobileNumber());
-    user.setMobileVerified(false);
-
-    user = userRepository.save(user);
-
-    // Create email verification token
-    String emailToken = UUID.randomUUID().toString();
-
-    EmailVerificationToken verificationToken =
-            new EmailVerificationToken();
-
-    verificationToken.setToken(emailToken);
-    verificationToken.setUser(user);
-    verificationToken.setExpiryDate(
-            LocalDateTime.now().plusMinutes(15));
-
-    emailVerificationTokenRepository.save(verificationToken);
-
-    // Send email verification
-    mailService.sendEmailVerification(
-            user.getEmail(),
-            emailToken);
-
-    // Generate mobile verification OTP
-    String mobileOtp = String.format(
-            "%06d",
-            secureRandom.nextInt(1_000_000));
-
-    MobileVerificationOtp mobileVerificationOtp =
-            new MobileVerificationOtp();
-
-    mobileVerificationOtp.setOtp(mobileOtp);
-    mobileVerificationOtp.setUser(user);
-    mobileVerificationOtp.setExpiryDate(
-            LocalDateTime.now().plusMinutes(5));
-
-    mobileVerificationOtpRepository.save(mobileVerificationOtp);
-
-    // Send mobile OTP through SMS
-    smsService.sendOtp(
-            user.getMobileNumber(),
-            mobileOtp);
-}
 
     // =========================================================
     // LOGIN
@@ -148,15 +116,12 @@ public void register(RegisterRequest request) {
                         new InvalidCredentialsException(
                                 "Invalid email or password"));
 
+        // Check whether account is enabled
         if (!Boolean.TRUE.equals(user.getEnabled())) {
             throw new RuntimeException("Account is disabled");
         }
 
-        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-            throw new RuntimeException(
-                    "Please verify your email before logging in");
-        }
-
+        // Validate password
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
@@ -179,7 +144,9 @@ public void register(RegisterRequest request) {
         return new AuthResponse(
                 accessToken,
                 refreshToken.getToken(),
-                "Bearer");
+                "Bearer",
+                user.getRole().name()
+        );
     }
 
     // =========================================================
@@ -206,7 +173,9 @@ public void register(RegisterRequest request) {
         return new AuthResponse(
                 accessToken,
                 newRefreshToken.getToken(),
-                "Bearer");
+                "Bearer",
+                user.getRole().name()
+        );
     }
 
     // =========================================================
@@ -422,7 +391,7 @@ public void register(RegisterRequest request) {
     }
 
     // =========================================================
-    // VERIFY OPTIONAL REGISTRATION MOBILE OTP
+    // VERIFY REGISTRATION MOBILE OTP
     // =========================================================
 
     @Transactional
@@ -612,7 +581,7 @@ public void register(RegisterRequest request) {
     }
 
     // =========================================================
-    // RESEND MOBILE VERIFICATION OTP (REGISTRATION ONLY)
+    // RESEND MOBILE VERIFICATION OTP
     // =========================================================
 
     @Transactional
@@ -728,6 +697,7 @@ public void register(RegisterRequest request) {
     // =========================================================
 
     private String generateOtp() {
+
         return String.format(
                 "%06d",
                 secureRandom.nextInt(1_000_000));

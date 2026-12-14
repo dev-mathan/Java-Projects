@@ -1,25 +1,90 @@
 
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import './LoginPage.css';
 
 function LoginPage() {
 
     const googleButtonRef = useRef(null);
+    const navigate = useNavigate();
 
     const [message, setMessage] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-
-    // SHOW / HIDE PASSWORD
     const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+
+    // FETCH LOGGED-IN USER PROFILE AND REDIRECT
+    async function fetchUserProfile(accessToken) {
+
+        const result = await fetch(
+            'http://localhost:8080/api/v1/users/me',
+            {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+
+        const data = await result.json();
+
+        if (!result.ok) {
+            throw new Error(data.message || 'Unable to fetch user profile');
+        }
+
+        if (!data.role) {
+            throw new Error('User role was not found');
+        }
+
+        // SAVE USER INFORMATION
+        sessionStorage.setItem('user', JSON.stringify(data));
+
+        // REDIRECT BASED ON ACTUAL BACKEND ROLE
+        if (data.role === 'ADMIN') {
+            navigate('/admin/dashboard', { replace: true });
+        } else if (data.role === 'USER') {
+            navigate('/user/dashboard', { replace: true });
+        } else {
+            throw new Error('Invalid user role');
+        }
+    }
+
+    // COMMON LOGIN SUCCESS HANDLER
+    async function completeLogin(data) {
+
+        if (!data.accessToken || !data.refreshToken) {
+            throw new Error('Authentication tokens were not received');
+        }
+
+        // SAVE JWT TOKENS
+        sessionStorage.setItem('accessToken', data.accessToken);
+        sessionStorage.setItem('refreshToken', data.refreshToken);
+
+        try {
+
+            // FETCH AUTHENTICATED USER DETAILS
+            await fetchUserProfile(data.accessToken);
+
+        } catch (error) {
+
+            // CLEAR PARTIAL LOGIN DATA
+            sessionStorage.removeItem('accessToken');
+            sessionStorage.removeItem('refreshToken');
+            sessionStorage.removeItem('user');
+
+            throw error;
+        }
+    }
 
     // NORMAL EMAIL AND PASSWORD LOGIN
     async function handleLogin(event) {
 
         event.preventDefault();
 
+        setIsLoading(true);
         setMessage('Logging in...');
 
         try {
@@ -44,14 +109,15 @@ function LoginPage() {
                 throw new Error(data.message || 'Login failed');
             }
 
-            sessionStorage.setItem('accessToken', data.accessToken);
-            sessionStorage.setItem('refreshToken', data.refreshToken);
-
-            setMessage('Login successful!');
+            await completeLogin(data);
 
         } catch (error) {
 
             setMessage(error.message);
+
+        } finally {
+
+            setIsLoading(false);
 
         }
     }
@@ -59,7 +125,8 @@ function LoginPage() {
     // GOOGLE LOGIN
     async function handleGoogleLogin(response) {
 
-        setMessage('Logging in...');
+        setIsLoading(true);
+        setMessage('Logging in with Google...');
 
         try {
 
@@ -82,14 +149,15 @@ function LoginPage() {
                 throw new Error(data.message || 'Google login failed');
             }
 
-            sessionStorage.setItem('accessToken', data.accessToken);
-            sessionStorage.setItem('refreshToken', data.refreshToken);
-
-            setMessage('Google login successful!');
+            await completeLogin(data);
 
         } catch (error) {
 
             setMessage(error.message);
+
+        } finally {
+
+            setIsLoading(false);
 
         }
     }
@@ -262,8 +330,9 @@ function LoginPage() {
                             <button
                                 type="submit"
                                 className="login-button"
+                                disabled={isLoading}
                             >
-                                Sign in
+                                {isLoading ? 'Please wait...' : 'Sign in'}
                             </button>
 
                         </form>

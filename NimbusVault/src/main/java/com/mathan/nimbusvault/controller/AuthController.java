@@ -3,6 +3,7 @@ package com.mathan.nimbusvault.controller;
 
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,21 +41,26 @@ public class AuthController {
     // REGISTER
     @Operation(
         summary = "Register a new user",
-        description = "Creates a new NimbusVault user account."
+        description = "Creates a new NimbusVault user account without requiring email or mobile verification."
     )
     @PostMapping("/register")
-    public ResponseEntity<String> register(
+    public ResponseEntity<Map<String, String>> register(
             @Valid @RequestBody RegisterRequest request) {
 
         authService.register(request);
 
-        return ResponseEntity.ok("User registered successfully");
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(Map.of(
+                        "message",
+                        "Account created successfully. Please log in."
+                ));
     }
 
     // LOGIN
     @Operation(
         summary = "User login",
-        description = "Authenticates a user and returns access and refresh tokens."
+        description = "Authenticates a user and returns access token, refresh token, and role."
     )
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
@@ -74,7 +80,8 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refreshToken(
             @Valid @RequestBody RefreshTokenRequest request) {
 
-        AuthResponse response = authService.refreshAccessToken(request);
+        AuthResponse response =
+                authService.refreshAccessToken(request);
 
         return ResponseEntity.ok(response);
     }
@@ -105,7 +112,8 @@ public class AuthController {
     public ResponseEntity<String> checkEmail(
             @Valid @RequestBody CheckEmailRequest request) {
 
-        return ResponseEntity.ok(authService.checkEmail(request));
+        return ResponseEntity.ok(
+                authService.checkEmail(request));
     }
 
     // VERIFY PASSWORD RESET EMAIL LINK
@@ -129,7 +137,7 @@ public class AuthController {
     // SEND PASSWORD RESET OTP TO EMAIL
     @Operation(
         summary = "Send password reset email OTP",
-        description = "Sends a six-digit password-reset OTP to the registered email after the reset link is verified."
+        description = "Sends a six-digit password-reset OTP after the reset link is verified."
     )
     @PostMapping("/forgot-password/send-otp")
     public ResponseEntity<String> sendPasswordResetOtp(
@@ -174,7 +182,8 @@ public class AuthController {
     public ResponseEntity<String> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {
 
-        return ResponseEntity.ok(authService.resetPassword(request));
+        return ResponseEntity.ok(
+                authService.resetPassword(request));
     }
 
     // CHANGE PASSWORD
@@ -189,21 +198,21 @@ public class AuthController {
 
         String email = authentication.getName();
 
-        String response = authService.changePassword(request, email);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+                authService.changePassword(request, email));
     }
 
     // VERIFY OPTIONAL REGISTRATION MOBILE OTP
     @Operation(
         summary = "Verify registration mobile OTP",
-        description = "Validates the OTP sent for optional mobile verification during registration."
+        description = "Verifies a user's mobile number when optional verification is requested."
     )
     @PostMapping("/verify-mobile-otp")
     public ResponseEntity<String> verifyMobileOtp(
             @Valid @RequestBody VerifyMobileOtpRequest request) {
 
-        return ResponseEntity.ok(authService.verifyMobileOtp(request));
+        return ResponseEntity.ok(
+                authService.verifyMobileOtp(request));
     }
 
     // RESEND REGISTRATION MOBILE OTP
@@ -217,7 +226,8 @@ public class AuthController {
 
         String email = request.get("email");
 
-        return ResponseEntity.ok(authService.resendMobileOtp(email));
+        return ResponseEntity.ok(
+                authService.resendMobileOtp(email));
     }
 
     // VERIFY REGISTRATION EMAIL
@@ -234,7 +244,8 @@ public class AuthController {
             )
             @RequestParam String token) {
 
-        return ResponseEntity.ok(authService.verifyEmail(token));
+        return ResponseEntity.ok(
+                authService.verifyEmail(token));
     }
 
     // RESEND REGISTRATION EMAIL VERIFICATION

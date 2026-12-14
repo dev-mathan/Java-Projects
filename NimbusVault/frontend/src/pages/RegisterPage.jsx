@@ -1,11 +1,13 @@
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
+import './RegisterPage.css';
 
 function RegisterPage() {
 
     const navigate = useNavigate();
+    const googleButtonRef = useRef(null);
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -24,12 +26,10 @@ function RegisterPage() {
 
         const newErrors = {};
 
-        // USERNAME
         if (!username.trim()) {
             newErrors.username = 'Please enter your username.';
         }
 
-        // EMAIL
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
         if (!email.trim()) {
@@ -38,35 +38,39 @@ function RegisterPage() {
             newErrors.email = 'Please enter a valid email address.';
         }
 
-        // MOBILE NUMBER
         const mobilePattern = /^[6-9][0-9]{9}$/;
 
         if (!mobileNumber.trim()) {
             newErrors.mobileNumber = 'Please enter your mobile number.';
         } else if (!mobilePattern.test(mobileNumber.trim())) {
-            newErrors.mobileNumber = 'Enter a valid 10-digit Indian mobile number.';
+            newErrors.mobileNumber =
+                'Enter a valid 10-digit Indian mobile number.';
         }
 
-        // PASSWORD
         if (!password) {
             newErrors.password = 'Please enter your password.';
         } else if (password.length < 8) {
             newErrors.password = 'Minimum 8 characters required.';
         } else if (!/[A-Z]/.test(password)) {
-            newErrors.password = 'Include at least one uppercase letter (A-Z).';
+            newErrors.password =
+                'Include at least one uppercase letter (A-Z).';
         } else if (!/[a-z]/.test(password)) {
-            newErrors.password = 'Include at least one lowercase letter (a-z).';
+            newErrors.password =
+                'Include at least one lowercase letter (a-z).';
         } else if (!/[0-9]/.test(password)) {
-            newErrors.password = 'Include at least one number (0-9).';
+            newErrors.password =
+                'Include at least one number (0-9).';
         } else if (!/[^A-Za-z0-9]/.test(password)) {
-            newErrors.password = 'Include at least one special character (!@#$%).';
+            newErrors.password =
+                'Include at least one special character (!@#$%).';
         }
 
-        // CONFIRM PASSWORD
         if (!confirmPassword) {
-            newErrors.confirmPassword = 'Please confirm your password.';
+            newErrors.confirmPassword =
+                'Please confirm your password.';
         } else if (password !== confirmPassword) {
-            newErrors.confirmPassword = 'Passwords do not match.';
+            newErrors.confirmPassword =
+                'Passwords do not match.';
         }
 
         setErrors(newErrors);
@@ -74,7 +78,7 @@ function RegisterPage() {
         return Object.keys(newErrors).length === 0;
     };
 
-    // REGISTER FUNCTION
+    // REGISTER USING EMAIL AND PASSWORD
     const handleRegister = async (event) => {
 
         event.preventDefault();
@@ -127,13 +131,13 @@ function RegisterPage() {
             }
 
             // REGISTRATION SUCCESS
-            // Navigate to account verification page
-            navigate('/verify-account', {
+            // REDIRECT TO LOGIN PAGE
+
+            navigate('/login', {
                 state: {
                     email: email.trim(),
-                    mobileNumber: mobileNumber.trim(),
                     message: data.message ||
-                        'Account created successfully. Please verify your account.'
+                        'Account created successfully. Please log in.'
                 }
             });
 
@@ -156,15 +160,222 @@ function RegisterPage() {
         }
     };
 
+    // GOOGLE LOGIN AND REGISTRATION
+    const handleGoogleLogin = async (response) => {
+
+        try {
+
+            setLoading(true);
+            setErrors({});
+
+            // SEND GOOGLE ID TOKEN TO BACKEND
+
+            const result = await fetch(
+                'http://localhost:8080/api/v1/auth/google',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        idToken: response.credential
+                    })
+                }
+            );
+
+            const responseText = await result.text();
+
+            let data = {};
+
+            try {
+                data = responseText ? JSON.parse(responseText) : {};
+            } catch {
+                data = { message: responseText };
+            }
+
+            if (!result.ok) {
+                throw new Error(
+                    data.message ||
+                    data.error ||
+                    'Google authentication failed.'
+                );
+            }
+
+            // CHECK AUTHENTICATION TOKENS
+
+            if (!data.accessToken || !data.refreshToken) {
+                throw new Error(
+                    'Authentication tokens were not received.'
+                );
+            }
+
+            // SAVE JWT TOKENS
+
+            sessionStorage.setItem(
+                'accessToken',
+                data.accessToken
+            );
+
+            sessionStorage.setItem(
+                'refreshToken',
+                data.refreshToken
+            );
+
+            try {
+
+                // FETCH LOGGED-IN USER PROFILE
+
+                const profileResponse = await fetch(
+                    'http://localhost:8080/api/v1/users/me',
+                    {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${data.accessToken}`,
+                            'Content-Type': 'application/json'
+                        }
+                    }
+                );
+
+                const user = await profileResponse.json();
+
+                if (!profileResponse.ok) {
+                    throw new Error(
+                        user.message ||
+                        'Unable to fetch user profile.'
+                    );
+                }
+
+                if (!user.role) {
+                    throw new Error('User role was not found.');
+                }
+
+                // SAVE USER INFORMATION
+
+                sessionStorage.setItem(
+                    'user',
+                    JSON.stringify(user)
+                );
+
+                // REDIRECT BASED ON BACKEND ROLE
+
+                if (user.role === 'ADMIN') {
+
+                    navigate('/admin/dashboard', {
+                        replace: true
+                    });
+
+                } else if (user.role === 'USER') {
+
+                    navigate('/user/dashboard', {
+                        replace: true
+                    });
+
+                } else {
+
+                    throw new Error('Invalid user role.');
+
+                }
+
+            } catch (error) {
+
+                // CLEAR INCOMPLETE LOGIN DATA
+
+                sessionStorage.removeItem('accessToken');
+                sessionStorage.removeItem('refreshToken');
+                sessionStorage.removeItem('user');
+
+                throw error;
+            }
+
+        } catch (error) {
+
+            console.error('Google authentication error:', error);
+
+            setErrors({
+                form: error.message ||
+                    'Google authentication failed. Please try again.'
+            });
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+    // INITIALIZE GOOGLE IDENTITY SERVICES
+
+    useEffect(() => {
+
+        let interval;
+
+        const initializeGoogleSignIn = () => {
+
+            if (
+                !window.google ||
+                !googleButtonRef.current
+            ) {
+                return false;
+            }
+
+            // CLEAR PREVIOUS GOOGLE BUTTON
+
+            googleButtonRef.current.innerHTML = '';
+
+            window.google.accounts.id.initialize({
+
+                client_id:
+                    '276867392818-lke1em4n7ve21kiv9mfm5ip76hbrvhak.apps.googleusercontent.com',
+
+                callback: handleGoogleLogin
+
+            });
+
+            // RENDER OFFICIAL GOOGLE BUTTON
+
+            window.google.accounts.id.renderButton(
+                googleButtonRef.current,
+                {
+                    theme: 'outline',
+                    size: 'large',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    width: 280,
+                    logo_alignment: 'center'
+                }
+            );
+
+            return true;
+        };
+
+        // GOOGLE SCRIPT LOADS ASYNCHRONOUSLY
+
+        interval = setInterval(() => {
+
+            if (initializeGoogleSignIn()) {
+                clearInterval(interval);
+            }
+
+        }, 200);
+
+        return () => {
+            clearInterval(interval);
+        };
+
+    }, []);
+
     return (
+
         <main className="register-page">
 
             <div className="register-card">
 
                 {/* LEFT PROMOTIONAL SECTION */}
+
                 <section className="register-left">
 
                     <div className="visual-area">
+
                         <div className="network network-one"></div>
                         <div className="network network-two"></div>
                         <div className="network network-three"></div>
@@ -177,6 +388,7 @@ function RegisterPage() {
                         <div className="orbit-node node-six">◆</div>
 
                         <div className="main-logo">◇</div>
+
                     </div>
 
                     <div className="slide-indicators">
@@ -186,6 +398,7 @@ function RegisterPage() {
                     </div>
 
                     <div className="promo-content">
+
                         <h2>
                             Your Files. Securely Stored. Always Accessible.
                         </h2>
@@ -195,11 +408,13 @@ function RegisterPage() {
                             with NimbusVault. Access your important documents
                             anytime, anywhere, with secure cloud storage.
                         </p>
+
                     </div>
 
                 </section>
 
                 {/* RIGHT REGISTRATION SECTION */}
+
                 <section className="register-right">
 
                     <div className="register-form-container">
@@ -210,6 +425,8 @@ function RegisterPage() {
                             Explore NimbusVault and manage your files securely.
                         </p>
 
+                        {/* REGISTRATION FORM */}
+
                         <form
                             className="register-form"
                             onSubmit={handleRegister}
@@ -217,6 +434,7 @@ function RegisterPage() {
                         >
 
                             {/* USERNAME */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-username">
@@ -242,7 +460,10 @@ function RegisterPage() {
                                 />
 
                                 {errors.username && (
-                                    <small id="username-error" className="register-error">
+                                    <small
+                                        id="username-error"
+                                        className="register-error"
+                                    >
                                         {errors.username}
                                     </small>
                                 )}
@@ -250,6 +471,7 @@ function RegisterPage() {
                             </div>
 
                             {/* EMAIL */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-email">
@@ -275,7 +497,10 @@ function RegisterPage() {
                                 />
 
                                 {errors.email && (
-                                    <small id="email-error" className="register-error">
+                                    <small
+                                        id="email-error"
+                                        className="register-error"
+                                    >
                                         {errors.email}
                                     </small>
                                 )}
@@ -283,6 +508,7 @@ function RegisterPage() {
                             </div>
 
                             {/* MOBILE NUMBER */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-mobile">
@@ -296,8 +522,11 @@ function RegisterPage() {
                                     value={mobileNumber}
                                     maxLength={10}
                                     onChange={(e) => {
-                                        const value = e.target.value.replace(/\D/g, '');
+                                        const value =
+                                            e.target.value.replace(/\D/g, '');
+
                                         setMobileNumber(value);
+
                                         setErrors(prev => ({
                                             ...prev,
                                             mobileNumber: '',
@@ -311,7 +540,10 @@ function RegisterPage() {
                                 />
 
                                 {errors.mobileNumber && (
-                                    <small id="mobile-error" className="register-error">
+                                    <small
+                                        id="mobile-error"
+                                        className="register-error"
+                                    >
                                         {errors.mobileNumber}
                                     </small>
                                 )}
@@ -319,6 +551,7 @@ function RegisterPage() {
                             </div>
 
                             {/* PASSWORD */}
+
                             <div className="register-field">
 
                                 <label htmlFor="register-password">
@@ -329,11 +562,14 @@ function RegisterPage() {
 
                                     <input
                                         id="register-password"
-                                        type={showPassword ? 'text' : 'password'}
+                                        type={
+                                            showPassword ? 'text' : 'password'
+                                        }
                                         placeholder="Enter your password"
                                         value={password}
                                         onChange={(e) => {
                                             setPassword(e.target.value);
+
                                             setErrors(prev => ({
                                                 ...prev,
                                                 password: '',
@@ -349,8 +585,14 @@ function RegisterPage() {
                                     <button
                                         type="button"
                                         className="toggle-password"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        }
                                     >
                                         {showPassword
                                             ? <EyeOff size={19} />
@@ -360,7 +602,10 @@ function RegisterPage() {
                                 </div>
 
                                 {errors.password && (
-                                    <small id="password-error" className="register-error">
+                                    <small
+                                        id="password-error"
+                                        className="register-error"
+                                    >
                                         {errors.password}
                                     </small>
                                 )}
@@ -368,6 +613,7 @@ function RegisterPage() {
                             </div>
 
                             {/* CONFIRM PASSWORD */}
+
                             <div className="register-field">
 
                                 <label htmlFor="confirm-password">
@@ -378,11 +624,16 @@ function RegisterPage() {
 
                                     <input
                                         id="confirm-password"
-                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        type={
+                                            showConfirmPassword
+                                                ? 'text'
+                                                : 'password'
+                                        }
                                         placeholder="Confirm your password"
                                         value={confirmPassword}
                                         onChange={(e) => {
                                             setConfirmPassword(e.target.value);
+
                                             setErrors(prev => ({
                                                 ...prev,
                                                 confirmPassword: '',
@@ -398,7 +649,9 @@ function RegisterPage() {
                                         type="button"
                                         className="toggle-password"
                                         onClick={() =>
-                                            setShowConfirmPassword(!showConfirmPassword)
+                                            setShowConfirmPassword(
+                                                !showConfirmPassword
+                                            )
                                         }
                                         aria-label={
                                             showConfirmPassword
@@ -414,7 +667,10 @@ function RegisterPage() {
                                 </div>
 
                                 {errors.confirmPassword && (
-                                    <small id="confirm-password-error" className="register-error">
+                                    <small
+                                        id="confirm-password-error"
+                                        className="register-error"
+                                    >
                                         {errors.confirmPassword}
                                     </small>
                                 )}
@@ -422,41 +678,51 @@ function RegisterPage() {
                             </div>
 
                             {/* BACKEND / NETWORK ERROR */}
+
                             {errors.form && (
-                                <small className="register-error form-error" role="alert">
+                                <small
+                                    className="register-error form-error"
+                                    role="alert"
+                                >
                                     {errors.form}
                                 </small>
                             )}
 
                             {/* REGISTER BUTTON */}
+
                             <button
                                 type="submit"
                                 className="register-button"
                                 disabled={loading}
                             >
-                                {loading ? 'Creating account...' : 'Register now'}
+                                {loading
+                                    ? 'Creating account...'
+                                    : 'Register now'}
                             </button>
 
                         </form>
 
                         {/* GOOGLE DIVIDER */}
+
                         <div className="register-divider">
                             <span>or continue with</span>
                         </div>
 
-                        {/* GOOGLE BUTTON */}
-                        <button type="button" className="google-register-btn">
-                            <img
-                                src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-                                alt="Google"
-                            />
-                            Continue with Google
-                        </button>
+                        {/* GOOGLE SIGN-IN BUTTON */}
+
+                        <div
+                            className="google-register-btn"
+                            ref={googleButtonRef}
+                        ></div>
 
                         {/* LOGIN LINK */}
+
                         <p className="login-text">
+
                             Already have an account?
+
                             <Link to="/login"> Log in</Link>
+
                         </p>
 
                     </div>
@@ -466,6 +732,7 @@ function RegisterPage() {
             </div>
 
         </main>
+
     );
 }
 
