@@ -2,6 +2,7 @@
 package com.mathan.nimbusvault.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
@@ -17,16 +18,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.mathan.nimbusvault.dto.request.LoginRequest;
 import com.mathan.nimbusvault.dto.request.RegisterRequest;
 import com.mathan.nimbusvault.dto.response.AuthResponse;
+
 import com.mathan.nimbusvault.entity.ActivityType;
-import com.mathan.nimbusvault.entity.EmailVerificationToken;
-import com.mathan.nimbusvault.entity.MobileVerificationOtp;
 import com.mathan.nimbusvault.entity.RefreshToken;
 import com.mathan.nimbusvault.entity.User;
+
+import com.mathan.nimbusvault.enums.AuthProvider;
+import com.mathan.nimbusvault.enums.Role;
+
 import com.mathan.nimbusvault.exception.InvalidCredentialsException;
 import com.mathan.nimbusvault.exception.RateLimitExceededException;
+
 import com.mathan.nimbusvault.repository.EmailVerificationTokenRepository;
 import com.mathan.nimbusvault.repository.MobileVerificationOtpRepository;
 import com.mathan.nimbusvault.repository.PasswordResetOtpRepository;
+import com.mathan.nimbusvault.repository.PasswordResetTokenRepository;
+import com.mathan.nimbusvault.repository.RefreshTokenRepository;
 import com.mathan.nimbusvault.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,7 +55,16 @@ class AuthServiceTest {
     private PasswordResetOtpRepository passwordResetOtpRepository;
 
     @Mock
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Mock
     private MobileVerificationOtpRepository mobileVerificationOtpRepository;
+
+    @Mock
+    private EmailVerificationTokenRepository emailVerificationTokenRepository;
+
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
     private MailService mailService;
@@ -60,15 +76,14 @@ class AuthServiceTest {
     private RateLimitService rateLimitService;
 
     @Mock
-    private EmailVerificationTokenRepository emailVerificationTokenRepository;
-
-    @Mock
     private ActivityLogService activityLogService;
 
     @InjectMocks
     private AuthService authService;
 
+    // =========================================================
     // LOGIN TESTS
+    // =========================================================
 
     @Test
     void login_shouldReturnAuthResponse_whenCredentialsAreValid() {
@@ -85,6 +100,7 @@ class AuthServiceTest {
         user.setEnabled(true);
         user.setEmailVerified(true);
         user.setMobileVerified(true);
+        user.setRole(Role.USER);
 
         RefreshToken refreshToken = mock(RefreshToken.class);
 
@@ -105,11 +121,16 @@ class AuthServiceTest {
         when(refreshTokenService.createRefreshToken(user))
                 .thenReturn(refreshToken);
 
-        when(refreshToken.getToken()).thenReturn("refresh-token");
+        when(refreshToken.getToken())
+                .thenReturn("refresh-token");
 
         AuthResponse response = authService.login(request);
 
         assertNotNull(response);
+        assertEquals("access-token", response.getAccessToken());
+        assertEquals("refresh-token", response.getRefreshToken());
+        assertEquals("Bearer", response.getTokenType());
+        assertEquals("USER", response.getRole());
 
         verify(activityLogService).logActivity(
                 user,
@@ -164,7 +185,6 @@ class AuthServiceTest {
         user.setPassword("encodedPassword");
         user.setEnabled(true);
         user.setEmailVerified(true);
-        user.setMobileVerified(true);
 
         when(request.getEmail()).thenReturn(email);
         when(request.getPassword()).thenReturn("WrongPassword");
@@ -207,40 +227,71 @@ class AuthServiceTest {
                 .thenReturn(Optional.of(user));
 
         assertThrows(
-                RuntimeException.class,
+                InvalidCredentialsException.class,
                 () -> authService.login(request));
+
+        verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    void login_shouldThrowException_whenEmailIsNotVerified() {
+    void login_shouldReturnAuthResponse_whenEmailIsNotVerified() {
 
         String email = "test@example.com";
+        String password = "Password@123";
 
         LoginRequest request = mock(LoginRequest.class);
 
         User user = new User();
+        user.setId(UUID.randomUUID());
         user.setEmail(email);
+        user.setPassword("encodedPassword");
         user.setEnabled(true);
         user.setEmailVerified(false);
+        user.setMobileVerified(false);
+        user.setRole(Role.USER);
+
+        RefreshToken refreshToken = mock(RefreshToken.class);
 
         when(request.getEmail()).thenReturn(email);
+        when(request.getPassword()).thenReturn(password);
 
         when(rateLimitService.allowLoginAttempt()).thenReturn(true);
 
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
 
-        assertThrows(
-                RuntimeException.class,
-                () -> authService.login(request));
+        when(passwordEncoder.matches(password, "encodedPassword"))
+                .thenReturn(true);
 
-        verifyNoInteractions(passwordEncoder);
+        when(jwtService.generateToken(email))
+                .thenReturn("access-token");
+
+        when(refreshTokenService.createRefreshToken(user))
+                .thenReturn(refreshToken);
+
+        when(refreshToken.getToken())
+                .thenReturn("refresh-token");
+
+        AuthResponse response = authService.login(request);
+
+        assertNotNull(response);
+        assertEquals("access-token", response.getAccessToken());
+        assertEquals("refresh-token", response.getRefreshToken());
+        assertEquals("Bearer", response.getTokenType());
+        assertEquals("USER", response.getRole());
+
+        verify(activityLogService).logActivity(
+                user,
+                ActivityType.LOGIN,
+                "User logged in successfully");
     }
 
+    // =========================================================
     // REGISTRATION TESTS
+    // =========================================================
 
     @Test
-    void register_shouldSaveUserAndSendVerificationEmail() {
+    void register_shouldSaveUserWithoutVerification_whenDetailsAreValid() {
 
         RegisterRequest request = mock(RegisterRequest.class);
 
@@ -258,31 +309,25 @@ class AuthServiceTest {
         when(passwordEncoder.encode("Password@123"))
                 .thenReturn("encodedPassword");
 
-        User savedUser = new User();
-        savedUser.setId(UUID.randomUUID());
-        savedUser.setEmail("test@example.com");
-        savedUser.setMobileNumber("9876543210");
-
-        when(userRepository.save(any(User.class)))
-                .thenReturn(savedUser);
-
         authService.register(request);
 
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).save(argThat(user ->
+                user.getName().equals("Test User")
+                && user.getEmail().equals("test@example.com")
+                && user.getMobileNumber().equals("9876543210")
+                && user.getPassword().equals("encodedPassword")
+                && user.getAuthProvider() == AuthProvider.LOCAL
+                && user.getRole() == Role.USER
+                && Boolean.TRUE.equals(user.getEmailVerified())
+                && Boolean.FALSE.equals(user.getMobileVerified())
+        ));
 
-        verify(emailVerificationTokenRepository)
-                .save(any(EmailVerificationToken.class));
-
-        verify(mailService)
-                .sendEmailVerification(
-                        eq("test@example.com"),
-                        anyString());
-
-        verify(mobileVerificationOtpRepository)
-                .save(any(MobileVerificationOtp.class));
-
-        verify(smsService)
-                .sendOtp(eq("9876543210"), anyString());
+        // Registration does not send verification messages.
+        verifyNoInteractions(
+                emailVerificationTokenRepository,
+                mobileVerificationOtpRepository,
+                mailService,
+                smsService);
     }
 
     @Test
@@ -296,11 +341,14 @@ class AuthServiceTest {
                 .thenReturn(true);
 
         assertThrows(
-                RuntimeException.class,
+                IllegalArgumentException.class,
                 () -> authService.register(request));
 
         verify(userRepository, never()).save(any(User.class));
 
-        verifyNoInteractions(passwordEncoder, mailService);
+        verifyNoInteractions(
+                passwordEncoder,
+                mailService,
+                smsService);
     }
 }

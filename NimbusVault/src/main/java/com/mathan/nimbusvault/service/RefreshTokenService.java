@@ -1,8 +1,9 @@
+
 package com.mathan.nimbusvault.service;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
-import java.security.SecureRandom;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +23,21 @@ public class RefreshTokenService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    // =========================================================
+    // CREATE REFRESH TOKEN
+    // =========================================================
+
     @Transactional
     public RefreshToken createRefreshToken(User user) {
 
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            throw new InvalidCredentialsException(
+                    "Account is disabled"
+            );
+        }
+
         byte[] randomBytes = new byte[32];
+
         secureRandom.nextBytes(randomBytes);
 
         String tokenValue = Base64.getUrlEncoder()
@@ -36,31 +48,81 @@ public class RefreshTokenService {
 
         refreshToken.setToken(tokenValue);
         refreshToken.setUser(user);
-        refreshToken.setExpiryDate(LocalDateTime.now().plusDays(7));
+        refreshToken.setExpiryDate(
+                LocalDateTime.now().plusDays(7)
+        );
+        refreshToken.setRevoked(false);
 
         return refreshTokenRepository.save(refreshToken);
     }
+
+    // =========================================================
+    // VERIFY REFRESH TOKEN
+    // =========================================================
+
     @Transactional(readOnly = true)
     public RefreshToken verifyRefreshToken(String token) {
 
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(token)
-        		.orElseThrow(() -> new InvalidCredentialsException("Refresh token not found"));
-
-        if (refreshToken.isRevoked()) {
-        	throw new RuntimeException("Refresh token has been revoked");
+        if (token == null || token.isBlank()) {
+            throw new InvalidCredentialsException(
+                    "Refresh token is required"
+            );
         }
 
-        if (!refreshToken.getExpiryDate().isAfter(LocalDateTime.now())) {
-        	throw new InvalidCredentialsException("Refresh token has expired");
+        RefreshToken refreshToken =
+                refreshTokenRepository.findByToken(token)
+                        .orElseThrow(() ->
+                                new InvalidCredentialsException(
+                                        "Invalid refresh token"
+                                )
+                        );
+
+        if (refreshToken.isRevoked()) {
+            throw new InvalidCredentialsException(
+                    "Refresh token has been revoked"
+            );
+        }
+
+        if (refreshToken.getExpiryDate() == null ||
+                !refreshToken.getExpiryDate()
+                        .isAfter(LocalDateTime.now())) {
+
+            throw new InvalidCredentialsException(
+                    "Refresh token has expired"
+            );
+        }
+
+        User user = refreshToken.getUser();
+
+        if (user == null ||
+                !Boolean.TRUE.equals(user.getEnabled())) {
+
+            throw new InvalidCredentialsException(
+                    "Account is disabled or unavailable"
+            );
         }
 
         return refreshToken;
     }
+
+    // =========================================================
+    // REVOKE REFRESH TOKEN
+    // =========================================================
+
     @Transactional
     public void revokeRefreshToken(RefreshToken refreshToken) {
 
-        refreshToken.setRevoked(true);
+        if (refreshToken == null) {
+            throw new InvalidCredentialsException(
+                    "Invalid refresh token"
+            );
+        }
 
-        refreshTokenRepository.save(refreshToken);
+        if (!refreshToken.isRevoked()) {
+
+            refreshToken.setRevoked(true);
+
+            refreshTokenRepository.save(refreshToken);
+        }
     }
 }

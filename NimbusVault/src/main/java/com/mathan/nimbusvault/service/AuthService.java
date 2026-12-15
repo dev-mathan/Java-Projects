@@ -41,6 +41,7 @@ import com.mathan.nimbusvault.repository.EmailVerificationTokenRepository;
 import com.mathan.nimbusvault.repository.MobileVerificationOtpRepository;
 import com.mathan.nimbusvault.repository.PasswordResetOtpRepository;
 import com.mathan.nimbusvault.repository.PasswordResetTokenRepository;
+import com.mathan.nimbusvault.repository.RefreshTokenRepository;
 import com.mathan.nimbusvault.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -60,6 +61,8 @@ public class AuthService {
     private final MobileVerificationOtpRepository mobileVerificationOtpRepository;
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
 
+    private final RefreshTokenRepository refreshTokenRepository;
+
     private final MailService mailService;
     private final SmsService smsService;
     private final RateLimitService rateLimitService;
@@ -74,15 +77,13 @@ public class AuthService {
     @Transactional
     public void register(RegisterRequest request) {
 
-        // Check duplicate email or mobile number
         if (userRepository.existsByEmail(request.getEmail())
                 || userRepository.existsByMobileNumber(request.getMobileNumber())) {
 
-            throw new RuntimeException(
+            throw new IllegalArgumentException(
                     "Email or mobile number already registered");
         }
 
-        // Create user
         User user = new User();
 
         user.setName(request.getName());
@@ -92,7 +93,7 @@ public class AuthService {
         user.setRole(Role.USER);
         user.setMobileNumber(request.getMobileNumber());
 
-        // Verification is no longer required during registration
+        // Registration does not require email verification.
         user.setEmailVerified(true);
         user.setMobileVerified(false);
 
@@ -116,12 +117,14 @@ public class AuthService {
                         new InvalidCredentialsException(
                                 "Invalid email or password"));
 
-        // Check whether account is enabled
+        // Check whether the account is enabled.
         if (!Boolean.TRUE.equals(user.getEnabled())) {
-            throw new RuntimeException("Account is disabled");
+            throw new InvalidCredentialsException(
+                    "Invalid email or password");
         }
 
-        // Validate password
+        // Email verification is not required for login.
+        // Validate the user's password.
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
@@ -161,6 +164,11 @@ public class AuthService {
                         request.getRefreshToken());
 
         User user = oldToken.getUser();
+
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            throw new InvalidCredentialsException(
+                    "Account is disabled");
+        }
 
         refreshTokenService.revokeRefreshToken(oldToken);
 
@@ -533,6 +541,9 @@ public class AuthService {
         resetToken.setUsed(true);
         resetOtp.setUsed(true);
 
+        // Invalidate every active session after password reset.
+        revokeAllActiveRefreshTokens(user.getId());
+
         mailService.sendPasswordResetSuccess(user.getEmail());
 
         return "Password reset successfully. A confirmation email has been sent.";
@@ -577,7 +588,10 @@ public class AuthService {
         user.setPassword(
                 passwordEncoder.encode(request.getNewPassword()));
 
-        return "Password changed successfully";
+        // Invalidate every active session after password change.
+        revokeAllActiveRefreshTokens(user.getId());
+
+        return "Password changed successfully. Please log in again.";
     }
 
     // =========================================================
@@ -690,6 +704,23 @@ public class AuthService {
                 emailToken);
 
         return "New email verification link sent successfully";
+    }
+
+    // =========================================================
+    // REVOKE ALL ACTIVE REFRESH TOKENS
+    // =========================================================
+
+    private void revokeAllActiveRefreshTokens(UUID userId) {
+
+        List<RefreshToken> activeTokens =
+                refreshTokenRepository
+                        .findByUser_IdAndRevokedFalse(userId);
+
+        for (RefreshToken token : activeTokens) {
+            token.setRevoked(true);
+        }
+
+        refreshTokenRepository.saveAll(activeTokens);
     }
 
     // =========================================================

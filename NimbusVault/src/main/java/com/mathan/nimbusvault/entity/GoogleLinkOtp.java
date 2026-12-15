@@ -24,18 +24,22 @@ public class GoogleLinkOtp {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
+    @Column(name = "google_id", nullable = false)
     private String googleId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String otp;
 
-    @Column(nullable = false)
+    @Column(name = "expiry_date", nullable = false)
     private LocalDateTime expiryDate;
 
     @Column(nullable = false)
     private boolean used = false;
 
+    @Column(nullable = false)
+    private int attempts = 0;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @PrePersist
