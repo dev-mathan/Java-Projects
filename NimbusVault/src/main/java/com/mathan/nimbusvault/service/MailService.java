@@ -13,29 +13,31 @@ public class MailService {
 
     private final JavaMailSender mailSender;
 
-    // Password reset email link
-    public void sendPasswordResetLink(String email, String token) {
 
-        String resetLink =
-                "http://localhost:8080/api/v1/auth/verify-password-reset-link?token=" + token;
+ // Password reset email link
+ public void sendPasswordResetLink(String email, String token) {
 
-        SimpleMailMessage message = new SimpleMailMessage();
+	 String resetLink =
+		        "http://localhost:5173/reset-password?token=" + token;
 
-        message.setTo(email);
-        message.setSubject("NimbusVault - Password Reset Request");
+     SimpleMailMessage message = new SimpleMailMessage();
 
-        message.setText(
-                "Hello,\n\n" +
-                "We received a request to reset your NimbusVault password.\n\n" +
-                "Click the link below to verify your email and continue:\n\n" +
-                resetLink + "\n\n" +
-                "This link is valid for 15 minutes.\n\n" +
-                "If you did not request this, please ignore this email.\n\n" +
-                "Regards,\nNimbusVault Team"
-        );
+     message.setTo(email);
+     message.setSubject("NimbusVault - Password Reset Request");
 
-        mailSender.send(message);
-    }
+     message.setText(
+             "Hello,\n\n" +
+             "We received a request to reset your NimbusVault password.\n\n" +
+             "Click the link below to verify your email and continue:\n\n" +
+             resetLink + "\n\n" +
+             "This link is valid for 15 minutes.\n\n" +
+             "If you did not request this, please ignore this email.\n\n" +
+             "Regards,\nNimbusVault Team"
+     );
+
+     mailSender.send(message);
+ }
+
 
     // Email verification link for registration
     public void sendEmailVerification(String email, String token) {

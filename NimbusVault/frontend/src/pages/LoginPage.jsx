@@ -1,21 +1,66 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import './LoginPage.css';
 
 function LoginPage() {
 
-    const googleButtonRef = useRef(null);
     const navigate = useNavigate();
 
-    const [message, setMessage] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
-    // FETCH LOGGED-IN USER PROFILE AND REDIRECT
+    const [errors, setErrors] = useState({});
+    const [message, setMessage] = useState('');
+
+    // READ API RESPONSE SAFELY
+    async function readResponse(result) {
+
+        const responseText = await result.text();
+
+        if (!responseText) {
+            return {};
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch {
+            return { message: responseText };
+        }
+    }
+
+    // VALIDATE LOGIN FORM
+    function validateForm() {
+
+        const newErrors = {};
+
+        if (!email.trim()) {
+
+            newErrors.email = 'Please enter your email address.';
+
+        } else {
+
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailPattern.test(email.trim())) {
+                newErrors.email = 'Please enter a valid email address.';
+            }
+        }
+
+        if (!password) {
+            newErrors.password = 'Please enter your password.';
+        }
+
+        setErrors(newErrors);
+
+        return Object.keys(newErrors).length === 0;
+    }
+
+    // FETCH LOGGED-IN USER PROFILE
     async function fetchUserProfile(accessToken) {
 
         const result = await fetch(
@@ -29,48 +74,53 @@ function LoginPage() {
             }
         );
 
-        const data = await result.json();
+        const data = await readResponse(result);
 
         if (!result.ok) {
-            throw new Error(data.message || 'Unable to fetch user profile');
+            throw new Error(
+                data.message || 'Unable to fetch user profile.'
+            );
         }
 
         if (!data.role) {
-            throw new Error('User role was not found');
+            throw new Error('User role was not found.');
         }
 
-        // SAVE USER INFORMATION
         sessionStorage.setItem('user', JSON.stringify(data));
 
-        // REDIRECT BASED ON ACTUAL BACKEND ROLE
+        // REDIRECT BASED ON USER ROLE
         if (data.role === 'ADMIN') {
+
             navigate('/admin/dashboard', { replace: true });
+
         } else if (data.role === 'USER') {
+
             navigate('/user/dashboard', { replace: true });
+
         } else {
-            throw new Error('Invalid user role');
+
+            throw new Error('Invalid user role.');
         }
     }
 
-    // COMMON LOGIN SUCCESS HANDLER
+    // COMPLETE LOGIN
     async function completeLogin(data) {
 
         if (!data.accessToken || !data.refreshToken) {
-            throw new Error('Authentication tokens were not received');
+            throw new Error(
+                'Authentication tokens were not received.'
+            );
         }
 
-        // SAVE JWT TOKENS
         sessionStorage.setItem('accessToken', data.accessToken);
         sessionStorage.setItem('refreshToken', data.refreshToken);
 
         try {
 
-            // FETCH AUTHENTICATED USER DETAILS
             await fetchUserProfile(data.accessToken);
 
         } catch (error) {
 
-            // CLEAR PARTIAL LOGIN DATA
             sessionStorage.removeItem('accessToken');
             sessionStorage.removeItem('refreshToken');
             sessionStorage.removeItem('user');
@@ -79,13 +129,47 @@ function LoginPage() {
         }
     }
 
-    // NORMAL EMAIL AND PASSWORD LOGIN
+    // EMAIL FIELD CHANGE
+    function handleEmailChange(event) {
+
+        setEmail(event.target.value);
+
+        setErrors(previous => ({
+            ...previous,
+            email: '',
+            password: ''
+        }));
+
+        setMessage('');
+    }
+
+    // PASSWORD FIELD CHANGE
+    function handlePasswordChange(event) {
+
+        setPassword(event.target.value);
+
+        setErrors(previous => ({
+            ...previous,
+            password: ''
+        }));
+
+        setMessage('');
+    }
+
+    // LOGIN USING EMAIL AND PASSWORD
     async function handleLogin(event) {
 
         event.preventDefault();
 
+        setErrors({});
+        setMessage('');
+
+        // VALIDATE FORM BEFORE API CALL
+        if (!validateForm()) {
+            return;
+        }
+
         setIsLoading(true);
-        setMessage('Logging in...');
 
         try {
 
@@ -97,112 +181,56 @@ function LoginPage() {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        email: email,
+                        email: email.trim(),
                         password: password
                     })
                 }
             );
 
-            const data = await result.json();
+            const data = await readResponse(result);
 
-            if (!result.ok) {
-                throw new Error(data.message || 'Login failed');
-            }
+            // INVALID EMAIL OR PASSWORD
+            if (result.status === 401) {
 
-            await completeLogin(data);
+                setErrors({
+                    password: 'Invalid email or password. Please try again.'
+                });
 
-        } catch (error) {
-
-            setMessage(error.message);
-
-        } finally {
-
-            setIsLoading(false);
-
-        }
-    }
-
-    // GOOGLE LOGIN
-    async function handleGoogleLogin(response) {
-
-        setIsLoading(true);
-        setMessage('Logging in with Google...');
-
-        try {
-
-            const result = await fetch(
-                'http://localhost:8080/api/v1/auth/google',
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        idToken: response.credential
-                    })
-                }
-            );
-
-            const data = await result.json();
-
-            if (!result.ok) {
-                throw new Error(data.message || 'Google login failed');
-            }
-
-            await completeLogin(data);
-
-        } catch (error) {
-
-            setMessage(error.message);
-
-        } finally {
-
-            setIsLoading(false);
-
-        }
-    }
-
-    // INITIALIZE GOOGLE SIGN-IN
-    useEffect(() => {
-
-        const initializeGoogleSignIn = () => {
-
-            if (!window.google || !googleButtonRef.current) {
                 return;
             }
 
-            window.google.accounts.id.initialize({
-                client_id: '276867392818-lke1em4n7ve21kiv9mfm5ip76hbrvhak.apps.googleusercontent.com',
-                callback: handleGoogleLogin
-            });
+            // OTHER BACKEND ERRORS
+            if (!result.ok) {
 
-            window.google.accounts.id.renderButton(
-                googleButtonRef.current,
-                {
-                    theme: 'outline',
-                    size: 'large',
-                    text: 'signin_with',
-                    shape: 'rectangular',
-                    width: 250,
-                    logo_alignment: 'center'
-                }
-            );
-        };
-
-        const interval = setInterval(() => {
-
-            if (window.google) {
-
-                clearInterval(interval);
-                initializeGoogleSignIn();
-
+                throw new Error(
+                    data.message || 'Login failed. Please try again.'
+                );
             }
 
-        }, 200);
+            // LOGIN SUCCESS
+            await completeLogin(data);
 
-        return () => clearInterval(interval);
+        } catch (error) {
 
-    }, []);
+            if (error instanceof TypeError) {
+
+                setMessage(
+                    'Unable to connect to server. Please try again.'
+                );
+
+            } else {
+
+                setMessage(
+                    error.message || 'Something went wrong. Please try again.'
+                );
+            }
+
+        } finally {
+
+            setIsLoading(false);
+
+        }
+    }
 
     return (
 
@@ -214,8 +242,11 @@ function LoginPage() {
                 <section className="login-left">
 
                     <div className="login-brand">
+
                         <span className="brand-icon">◇</span>
+
                         <h2>NimbusVault</h2>
+
                     </div>
 
                     <div className="login-promo">
@@ -253,6 +284,7 @@ function LoginPage() {
                         <form
                             className="login-form"
                             onSubmit={handleLogin}
+                            noValidate
                         >
 
                             {/* EMAIL FIELD */}
@@ -267,11 +299,27 @@ function LoginPage() {
                                     type="email"
                                     placeholder="Enter your email"
                                     value={email}
-                                    onChange={(event) =>
-                                        setEmail(event.target.value)
+                                    onChange={handleEmailChange}
+                                    autoComplete="email"
+                                    className={
+                                        errors.email ? 'input-error' : ''
                                     }
-                                    required
+                                    aria-invalid={Boolean(errors.email)}
+                                    aria-describedby={
+                                        errors.email
+                                            ? 'login-email-error'
+                                            : undefined
+                                    }
                                 />
+
+                                {errors.email && (
+                                    <p
+                                        className="field-error"
+                                        id="login-email-error"
+                                    >
+                                        {errors.email}
+                                    </p>
+                                )}
 
                             </div>
 
@@ -282,7 +330,11 @@ function LoginPage() {
                                     Password
                                 </label>
 
-                                <div className="password-wrapper">
+                                <div
+                                    className={`password-wrapper ${
+                                        errors.password ? 'input-error' : ''
+                                    }`}
+                                >
 
                                     <input
                                         id="login-password"
@@ -291,10 +343,17 @@ function LoginPage() {
                                         }
                                         placeholder="Enter your password"
                                         value={password}
-                                        onChange={(event) =>
-                                            setPassword(event.target.value)
+                                        onChange={handlePasswordChange}
+                                        autoComplete="current-password"
+                                        className={
+                                            errors.password ? 'input-error' : ''
                                         }
-                                        required
+                                        aria-invalid={Boolean(errors.password)}
+                                        aria-describedby={
+                                            errors.password
+                                                ? 'login-password-error'
+                                                : undefined
+                                        }
                                     />
 
                                     <button
@@ -309,12 +368,25 @@ function LoginPage() {
                                                 : 'Show password'
                                         }
                                     >
+
                                         {showPassword
                                             ? <EyeOff size={19} />
                                             : <Eye size={19} />}
+
                                     </button>
 
                                 </div>
+
+                                {/* PASSWORD ERROR BELOW PASSWORD BOX */}
+                                {errors.password && (
+                                    <p
+                                        className="field-error"
+                                        id="login-password-error"
+                                        role="alert"
+                                    >
+                                        {errors.password}
+                                    </p>
+                                )}
 
                             </div>
 
@@ -327,41 +399,41 @@ function LoginPage() {
 
                             </div>
 
+                            {/* LOGIN BUTTON */}
                             <button
                                 type="submit"
                                 className="login-button"
                                 disabled={isLoading}
                             >
-                                {isLoading ? 'Please wait...' : 'Sign in'}
+
+                                {isLoading
+                                    ? 'Please wait...'
+                                    : 'Sign in'}
+
                             </button>
 
                         </form>
 
-                        {/* GOOGLE DIVIDER */}
-                        <div className="login-divider">
-                            <span>or continue with</span>
-                        </div>
-
-                        {/* GOOGLE SIGN-IN BUTTON */}
-                        <div
-                            className="google-login-button"
-                            ref={googleButtonRef}
-                        ></div>
-
-                        {/* LOGIN MESSAGE */}
+                        {/* GENERAL SERVER / NETWORK ERROR */}
                         {message && (
-                            <p className="login-message">
+                            <p
+                                className="login-message"
+                                role="alert"
+                                aria-live="assertive"
+                            >
                                 {message}
                             </p>
                         )}
 
                         {/* REGISTER LINK */}
                         <p className="register-text">
+
                             Don't have an account?
 
                             <Link to="/register">
                                 {' '}Create account
                             </Link>
+
                         </p>
 
                     </div>
