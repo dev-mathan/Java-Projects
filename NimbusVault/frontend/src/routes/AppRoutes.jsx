@@ -8,6 +8,7 @@ import ResetPasswordPage from '../pages/ResetPasswordPage.jsx';
 
 import UserDashboard from '../pages/UserDashboard';
 import AdminDashboard from '../pages/AdminDashboard';
+import MyFiles from '../pages/MyFiles';
 
 function AppRoutes() {
     return (
@@ -57,6 +58,10 @@ function AppRoutes() {
                     path="*"
                     element={<Navigate to="/login" replace />}
                 />
+                <Route
+    path="/user/files"
+    element={<MyFiles />}
+/>
 
             </Routes>
         </BrowserRouter>

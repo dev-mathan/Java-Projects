@@ -324,8 +324,7 @@ function RegisterPage() {
 
             window.google.accounts.id.initialize({
 
-                client_id:
-                    '276867392818-lke1em4n7ve21kiv9mfm5ip76hbrvhak.apps.googleusercontent.com',
+                client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
 
                 callback: handleGoogleLogin
 
