@@ -10,32 +10,30 @@ import UserDashboard from '../pages/UserDashboard';
 import AdminDashboard from '../pages/AdminDashboard';
 import MyFiles from '../pages/MyFiles';
 
+import ProtectedRoute from './ProtectedRoute';
+
 function AppRoutes() {
+
     return (
         <BrowserRouter>
+
             <Routes>
+
+                {/* DEFAULT */}
                 <Route
                     path="/"
                     element={<Navigate to="/register" replace />}
                 />
 
-                <Route
-                    path="/register"
-                    element={<RegisterPage />}
-                />
+                {/* PUBLIC ROUTES */}
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/login" element={<LoginPage />} />
 
-                <Route
-                    path="/login"
-                    element={<LoginPage />}
-                />
-
-                {/* FORGOT PASSWORD */}
                 <Route
                     path="/forgot-password"
                     element={<ForgotPasswordPage />}
                 />
 
-                {/* RESET PASSWORD */}
                 <Route
                     path="/reset-password"
                     element={<ResetPasswordPage />}
@@ -44,13 +42,31 @@ function AppRoutes() {
                 {/* USER DASHBOARD */}
                 <Route
                     path="/user/dashboard"
-                    element={<UserDashboard />}
+                    element={
+                        <ProtectedRoute allowedRoles={['USER']}>
+                            <UserDashboard />
+                        </ProtectedRoute>
+                    }
                 />
 
                 {/* ADMIN DASHBOARD */}
                 <Route
                     path="/admin/dashboard"
-                    element={<AdminDashboard />}
+                    element={
+                        <ProtectedRoute allowedRoles={['ADMIN']}>
+                            <AdminDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* USER FILES */}
+                <Route
+                    path="/user/files"
+                    element={
+                        <ProtectedRoute allowedRoles={['USER']}>
+                            <MyFiles />
+                        </ProtectedRoute>
+                    }
                 />
 
                 {/* UNKNOWN ROUTES */}
@@ -58,12 +74,9 @@ function AppRoutes() {
                     path="*"
                     element={<Navigate to="/login" replace />}
                 />
-                <Route
-    path="/user/files"
-    element={<MyFiles />}
-/>
 
             </Routes>
+
         </BrowserRouter>
     );
 }

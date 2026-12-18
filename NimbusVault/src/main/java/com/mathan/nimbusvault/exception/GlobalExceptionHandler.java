@@ -3,6 +3,8 @@ package com.mathan.nimbusvault.exception;
 
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,6 +18,9 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // Common JSON error response
     private ResponseEntity<Map<String, String>> error(
@@ -134,6 +139,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleAccessDenied(
             AccessDeniedException ex) {
 
+        log.warn("Access denied: {}", ex.getMessage());
+
         return error(
                 HttpStatus.FORBIDDEN,
                 "You do not have permission to access this resource"
@@ -144,6 +151,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(StorageException.class)
     public ResponseEntity<Map<String, String>> handleStorageException(
             StorageException ex) {
+
+        log.error("Storage operation failed:", ex);
 
         return error(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -156,6 +165,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleRuntimeException(
             RuntimeException ex) {
 
+        log.error("Runtime exception occurred:", ex);
+
         String message = ex.getMessage() != null
                 ? ex.getMessage()
                 : "Something went wrong";
@@ -167,6 +178,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(
             Exception ex) {
+
+        log.error("Unexpected exception occurred:", ex);
 
         return error(
                 HttpStatus.INTERNAL_SERVER_ERROR,

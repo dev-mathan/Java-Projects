@@ -20,6 +20,16 @@ function MyFiles() {
     const [newFolderName, setNewFolderName] = useState('');
     const [creatingFolder, setCreatingFolder] = useState(false);
 
+    // Share File Modal
+    const [showShareModal, setShowShareModal] = useState(false);
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [shareEmail, setShareEmail] = useState('');
+    const [recipient, setRecipient] = useState(null);
+    const [permission, setPermission] = useState('VIEW');
+    const [searchingUser, setSearchingUser] = useState(false);
+    const [sharingFile, setSharingFile] = useState(false);
+    const [shareError, setShareError] = useState('');
+
     useEffect(() => {
         loadContents();
     }, [currentFolder]);
@@ -212,6 +222,103 @@ function MyFiles() {
         }
     }
 
+    // Open Share Modal
+    function openShareModal(file) {
+        setSelectedFile(file);
+        setShareEmail('');
+        setRecipient(null);
+        setPermission('VIEW');
+        setShareError('');
+        setShowShareModal(true);
+        setMessage('');
+    }
+
+    // Close Share Modal
+    function closeShareModal() {
+        if (searchingUser || sharingFile) return;
+
+        setShowShareModal(false);
+        setSelectedFile(null);
+        setShareEmail('');
+        setRecipient(null);
+        setPermission('VIEW');
+        setShareError('');
+    }
+
+    // Find Recipient by Email
+    async function findRecipient() {
+        const email = shareEmail.trim();
+
+        if (!email) {
+            setShareError('Please enter the recipient email address.');
+            return;
+        }
+
+        try {
+            setSearchingUser(true);
+            setShareError('');
+            setRecipient(null);
+
+            const user = await apiRequest(
+                `/users/lookup?email=${encodeURIComponent(email)}`
+            );
+
+            setRecipient(user);
+        } catch (err) {
+            setShareError(
+                err.message || 'Unable to find this user.'
+            );
+        } finally {
+            setSearchingUser(false);
+        }
+    }
+
+    // Share File with Recipient
+    async function shareFile() {
+        if (!selectedFile || !recipient) {
+            setShareError('Please find a recipient first.');
+            return;
+        }
+
+        try {
+            setSharingFile(true);
+            setShareError('');
+
+            await apiRequest(
+                `/shares/files/${selectedFile.id}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sharedWithUserId: recipient.id,
+                        permission: permission
+                    })
+                }
+            );
+
+            const sharedFileName = selectedFile.fileName;
+
+            setShowShareModal(false);
+            setSelectedFile(null);
+            setShareEmail('');
+            setRecipient(null);
+            setPermission('VIEW');
+
+            setMessage(
+                `"${sharedFileName}" shared successfully with ${recipient.email}.`
+            );
+
+        } catch (err) {
+            setShareError(
+                err.message || 'Unable to share this file.'
+            );
+        } finally {
+            setSharingFile(false);
+        }
+    }
+
     // Open Folder
     function openFolder(folder) {
         setFolderHistory(previous => [
@@ -268,7 +375,7 @@ function MyFiles() {
     return (
         <div className="my-files-page">
 
-            {/* Google Drive Style Back Arrow */}
+            {/* Back to Dashboard */}
             <Link
                 to="/user/dashboard"
                 className="my-files-back"
@@ -383,6 +490,128 @@ function MyFiles() {
                 </div>
             )}
 
+            {/* Share File Modal */}
+            {showShareModal && selectedFile && (
+                <div
+                    className="folder-modal-overlay"
+                    onClick={closeShareModal}
+                >
+                    <div
+                        className="folder-modal share-modal"
+                        onClick={event => event.stopPropagation()}
+                    >
+                        <h2>Share File</h2>
+
+                        <p className="share-file-name">
+                            Sharing: <strong>{selectedFile.fileName}</strong>
+                        </p>
+
+                        <label className="share-input-label">
+                            Recipient Email
+                        </label>
+
+                        <div className="share-search-row">
+                            <input
+                                type="email"
+                                placeholder="Enter registered user's email"
+                                value={shareEmail}
+                                onChange={event => {
+                                    setShareEmail(event.target.value);
+                                    setRecipient(null);
+                                    setShareError('');
+                                }}
+                                disabled={searchingUser || sharingFile}
+                            />
+
+                            <button
+                                type="button"
+                                className="share-search-btn"
+                                onClick={findRecipient}
+                                disabled={searchingUser || sharingFile}
+                            >
+                                {searchingUser ? 'Searching...' : 'Find User'}
+                            </button>
+                        </div>
+
+                        {/* Recipient Details */}
+                        {recipient && (
+                            <div className="share-recipient-card">
+                                <span className="share-recipient-icon">
+                                    👤
+                                </span>
+
+                                <div>
+                                    <strong>{recipient.name}</strong>
+                                    <p>{recipient.email}</p>
+                                </div>
+
+                                <span className="share-verified">
+                                    ✓ Found
+                                </span>
+                            </div>
+                        )}
+
+                        {/* Permission Selection */}
+                        <label className="share-input-label">
+                            Permission
+                        </label>
+
+                        <select
+                            className="share-permission-select"
+                            value={permission}
+                            onChange={event =>
+                                setPermission(event.target.value)
+                            }
+                            disabled={sharingFile}
+                        >
+                            <option value="VIEW">
+                                View Only
+                            </option>
+
+                            <option value="DOWNLOAD">
+                                View and Download
+                            </option>
+                        </select>
+
+                        <p className="share-permission-info">
+                            {permission === 'VIEW'
+                                ? 'The recipient can view the shared file but cannot download it.'
+                                : 'The recipient can view and download the shared file.'}
+                        </p>
+
+                        {shareError && (
+                            <p className="files-error" role="alert">
+                                {shareError}
+                            </p>
+                        )}
+
+                        {/* Share Modal Actions */}
+                        <div className="folder-modal-actions">
+
+                            <button
+                                type="button"
+                                className="folder-cancel-btn"
+                                onClick={closeShareModal}
+                                disabled={searchingUser || sharingFile}
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                className="folder-create-btn"
+                                onClick={shareFile}
+                                disabled={!recipient || sharingFile}
+                            >
+                                {sharingFile ? 'Sharing...' : 'Share File'}
+                            </button>
+
+                        </div>
+
+                    </div>
+                </div>
+            )}
+
             {/* Breadcrumb */}
             <div className="my-files-breadcrumb">
 
@@ -417,7 +646,7 @@ function MyFiles() {
             )}
 
             {/* Error Message */}
-            {!showFolderModal && error && (
+            {!showFolderModal && !showShareModal && error && (
                 <p className="files-error" role="alert">
                     {error}
                 </p>
@@ -522,6 +751,14 @@ function MyFiles() {
                                                         onClick={() => renameFile(file)}
                                                     >
                                                         Rename
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        className="share-file-btn"
+                                                        onClick={() => openShareModal(file)}
+                                                    >
+                                                        Share
                                                     </button>
 
                                                     <button
