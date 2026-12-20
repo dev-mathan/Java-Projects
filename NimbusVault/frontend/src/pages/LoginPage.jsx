@@ -1,12 +1,13 @@
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import './LoginPage.css';
 
 function LoginPage() {
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -86,16 +87,36 @@ function LoginPage() {
             throw new Error('User role was not found.');
         }
 
-        sessionStorage.setItem('user', JSON.stringify(data));
+        localStorage.setItem('user', JSON.stringify(data));
+
+        // GET THE ORIGINAL REQUESTED URL
+        const from = location.state?.from;
+
+        const requestedPath = from?.pathname || '';
+
+        const requestedDestination =
+            requestedPath +
+            (from?.search || '') +
+            (from?.hash || '');
 
         // REDIRECT BASED ON USER ROLE
         if (data.role === 'ADMIN') {
 
-            navigate('/admin/dashboard', { replace: true });
+            navigate(
+                requestedPath.startsWith('/admin/')
+                    ? requestedDestination
+                    : '/admin/dashboard',
+                { replace: true }
+            );
 
         } else if (data.role === 'USER') {
 
-            navigate('/user/dashboard', { replace: true });
+            navigate(
+                requestedPath.startsWith('/user/')
+                    ? requestedDestination
+                    : '/user/dashboard',
+                { replace: true }
+            );
 
         } else {
 
@@ -112,8 +133,8 @@ function LoginPage() {
             );
         }
 
-        sessionStorage.setItem('accessToken', data.accessToken);
-        sessionStorage.setItem('refreshToken', data.refreshToken);
+        localStorage.setItem('accessToken', data.accessToken);
+        localStorage.setItem('refreshToken', data.refreshToken);
 
         try {
 
@@ -121,9 +142,9 @@ function LoginPage() {
 
         } catch (error) {
 
-            sessionStorage.removeItem('accessToken');
-            sessionStorage.removeItem('refreshToken');
-            sessionStorage.removeItem('user');
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
 
             throw error;
         }

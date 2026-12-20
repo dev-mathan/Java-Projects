@@ -209,14 +209,14 @@ function RegisterPage() {
                 );
             }
 
-            // SAVE JWT TOKENS
+            // SAVE JWT TOKENS IN LOCAL STORAGE
 
-            sessionStorage.setItem(
+            localStorage.setItem(
                 'accessToken',
                 data.accessToken
             );
 
-            sessionStorage.setItem(
+            localStorage.setItem(
                 'refreshToken',
                 data.refreshToken
             );
@@ -236,7 +236,15 @@ function RegisterPage() {
                     }
                 );
 
-                const user = await profileResponse.json();
+                const profileText = await profileResponse.text();
+
+                let user = {};
+
+                try {
+                    user = profileText ? JSON.parse(profileText) : {};
+                } catch {
+                    user = { message: profileText };
+                }
 
                 if (!profileResponse.ok) {
                     throw new Error(
@@ -251,7 +259,7 @@ function RegisterPage() {
 
                 // SAVE USER INFORMATION
 
-                sessionStorage.setItem(
+                localStorage.setItem(
                     'user',
                     JSON.stringify(user)
                 );
@@ -280,9 +288,9 @@ function RegisterPage() {
 
                 // CLEAR INCOMPLETE LOGIN DATA
 
-                sessionStorage.removeItem('accessToken');
-                sessionStorage.removeItem('refreshToken');
-                sessionStorage.removeItem('user');
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
 
                 throw error;
             }

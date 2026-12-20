@@ -2,6 +2,7 @@
 package com.mathan.nimbusvault.service;
 
 import java.io.InputStream;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -12,8 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.mathan.nimbusvault.dto.response.FileResponse;
+import com.mathan.nimbusvault.dto.response.SharedFileDownload;
 import com.mathan.nimbusvault.entity.ActivityType;
 import com.mathan.nimbusvault.entity.FileEntity;
+import com.mathan.nimbusvault.entity.FileShare;
 import com.mathan.nimbusvault.entity.FolderEntity;
 import com.mathan.nimbusvault.entity.User;
 import com.mathan.nimbusvault.exception.StorageException;
@@ -372,4 +375,44 @@ public class FileService {
 
         fileRepository.save(file);
     }
+
+ // View a shared file
+ @Transactional
+ public SharedFileDownload viewSharedFile(
+         UUID shareId,
+         UUID userId) {
+
+     FileShare share = fileShareRepository
+             .findByIdAndSharedWith_Id(shareId, userId)
+             .orElseThrow(() ->
+                     new IllegalArgumentException(
+                             "Shared file not found"));
+
+     if (!"VIEW".equals(share.getPermission())) {
+         throw new IllegalArgumentException(
+                 "You do not have view permission");
+     }
+
+     FileEntity file = share.getFile();
+
+     if (file.isDeleted()) {
+         throw new IllegalArgumentException(
+                 "This file is no longer available");
+     }
+
+     InputStream inputStream =
+             storageService.downloadFile(file.getObjectName());
+
+     activityLogService.logActivity(
+             share.getSharedWith(),
+             ActivityType.VIEW,
+             "Viewed shared file: " + file.getFileName());
+
+     return new SharedFileDownload(
+             inputStream,
+             file.getFileName(),
+             file.getContentType(),
+             file.getSize());
+ }
+
 }

@@ -170,4 +170,44 @@ public class FileShareController {
                                 .toString())
                 .body(new InputStreamResource(download.inputStream()));
     }
+    // View a shared file
+    @Operation(
+        summary = "View a shared file",
+        description = "Views a file shared with the authenticated user. The user must have VIEW permission."
+    )
+    @GetMapping("/{shareId}/view")
+    public ResponseEntity<InputStreamResource> viewSharedFile(
+
+            @Parameter(description = "UUID of the file share", required = true)
+            @PathVariable UUID shareId,
+
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        SharedFileDownload view =
+                fileShareService.viewSharedFile(
+                        shareId,
+                        user.getId());
+
+        MediaType mediaType;
+
+        try {
+            mediaType = MediaType.parseMediaType(
+                    view.contentType());
+        } catch (Exception e) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(view.size())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(view.fileName())
+                                .build()
+                                .toString())
+                .body(new InputStreamResource(view.inputStream()));
+    }
 }

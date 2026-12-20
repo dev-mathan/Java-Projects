@@ -1,3 +1,4 @@
+
 package com.mathan.nimbusvault.entity;
 
 public enum ActivityType {
@@ -6,5 +7,7 @@ public enum ActivityType {
     UPLOAD,
     DOWNLOAD,
     SHARE,
-    DELETE
+    DELETE,
+    VIEW
+
 }

@@ -6,12 +6,14 @@ let refreshPromise = null;
 
 // Refresh the access token.
 async function refreshAccessToken() {
+
     if (refreshPromise) {
         return refreshPromise;
     }
 
     refreshPromise = (async () => {
-        const refreshToken = sessionStorage.getItem('refreshToken');
+
+        const refreshToken = localStorage.getItem('refreshToken');
 
         if (!refreshToken) {
             throw new Error('Refresh token not found.');
@@ -40,87 +42,134 @@ async function refreshAccessToken() {
             throw new Error('Invalid refresh response.');
         }
 
-        // Store both newly generated tokens.
-        sessionStorage.setItem('accessToken', data.accessToken);
-        sessionStorage.setItem('refreshToken', data.refreshToken);
+        // SAVE NEW TOKENS
+        localStorage.setItem('accessToken', data.accessToken);
+        localStorage.setItem('refreshToken', data.refreshToken);
 
         return data.accessToken;
+
     })();
 
     try {
+
         return await refreshPromise;
+
     } finally {
+
         refreshPromise = null;
+
     }
+
 }
 
-// Reusable authenticated API request.
+// CLEAR AUTHENTICATION DATA
+function clearAuthentication() {
+
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+
+}
+
+// COMMON API REQUEST
 export async function apiRequest(endpoint, options = {}) {
-    let accessToken = sessionStorage.getItem('accessToken');
+
+    let accessToken = localStorage.getItem('accessToken');
 
     if (!accessToken) {
         throw new Error('Your session has expired. Please log in again.');
     }
 
+    // CREATE API REQUEST
     const makeRequest = (token) => {
-        const headers = {
-            ...options.headers,
-            Authorization: `Bearer ${token}`
-        };
 
-        return fetch(`${API_BASE_URL}${endpoint}`, {
-            ...options,
-            headers
-        });
+        const headers = new Headers(options.headers || {});
+
+        headers.set('Authorization', `Bearer ${token}`);
+
+        return fetch(
+            `${API_BASE_URL}${endpoint}`,
+            {
+                ...options,
+                headers
+            }
+        );
+
     };
 
-    // First API request.
+    // FIRST API REQUEST
     let response = await makeRequest(accessToken);
 
-    // If access token expires, refresh automatically.
+    // ACCESS TOKEN EXPIRED
     if (response.status === 401) {
+
         try {
+
+            // REFRESH ACCESS TOKEN
             accessToken = await refreshAccessToken();
 
-            // Retry the original API request with the new token.
+            // RETRY ORIGINAL API REQUEST
             response = await makeRequest(accessToken);
 
         } catch (error) {
-            sessionStorage.clear();
+
+            // REFRESH FAILED
+            clearAuthentication();
+
             window.location.href = '/login';
 
-            throw new Error('Session expired. Please log in again.');
+            throw new Error(
+                'Session expired. Please log in again.'
+            );
+
         }
+
     }
 
+    // HANDLE API ERRORS
     if (!response.ok) {
+
         const errorText = await response.text();
 
         let errorMessage = 'Something went wrong.';
 
         try {
+
             const errorData = JSON.parse(errorText);
-            errorMessage = errorData.message || errorMessage;
+
+            errorMessage =
+                errorData.message ||
+                errorData.error ||
+                errorData.detail ||
+                errorMessage;
+
         } catch {
+
             if (errorText) {
                 errorMessage = errorText;
             }
+
         }
 
         throw new Error(errorMessage);
+
     }
 
+    // NO CONTENT RESPONSE
     if (response.status === 204) {
         return null;
     }
 
+    // JSON RESPONSE
     const contentType = response.headers.get('content-type');
 
     if (contentType?.includes('application/json')) {
         return response.json();
     }
 
+    // RETURN FILE OR OTHER RESPONSE
     return response;
+
 }
 
 export default apiRequest;

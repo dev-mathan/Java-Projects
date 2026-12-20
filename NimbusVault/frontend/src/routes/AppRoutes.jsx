@@ -9,6 +9,7 @@ import ResetPasswordPage from '../pages/ResetPasswordPage.jsx';
 import UserDashboard from '../pages/UserDashboard';
 import AdminDashboard from '../pages/AdminDashboard';
 import MyFiles from '../pages/MyFiles';
+import SharedWithMe from '../pages/SharedWithMe';
 
 import ProtectedRoute from './ProtectedRoute';
 
@@ -74,6 +75,14 @@ function AppRoutes() {
                     path="*"
                     element={<Navigate to="/login" replace />}
                 />
+                <Route
+    path="/user/shared-with-me"
+    element={
+        <ProtectedRoute allowedRoles={['USER']}>
+            <SharedWithMe />
+        </ProtectedRoute>
+    }
+/>
 
             </Routes>
 

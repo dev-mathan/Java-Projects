@@ -63,6 +63,9 @@ function UserDashboard() {
                     <Link to="/user/files" className="nav-item">
                         <span>📁</span> My Files
                     </Link>
+                    <Link to="/user/shared-with-me" className="nav-item">
+    <span>🤝</span> Shared With Me
+</Link>
                 </nav>
 
                 <div className="sidebar-footer">

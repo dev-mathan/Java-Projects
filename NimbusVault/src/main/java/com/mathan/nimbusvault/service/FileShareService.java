@@ -82,13 +82,14 @@ public class FileShareService {
                         + " with " + receiver.getEmail()
                         + " (Permission: " + request.getPermission() + ")");
 
-        // Send email notification to receiver
+     // Send email notification to receiver
         mailService.sendFileShareNotification(
                 receiver.getEmail(),
                 file.getUser().getName(),
                 file.getFileName(),
-                request.getPermission());
-
+                request.getPermission(),
+                savedShare.getId()
+        );
         return mapToResponse(savedShare);
     }
 
@@ -186,4 +187,44 @@ public class FileShareService {
                 .createdAt(share.getCreatedAt())
                 .build();
     }
+
+    // View a shared file
+    @Transactional
+    public SharedFileDownload viewSharedFile(
+            UUID shareId,
+            UUID userId) {
+
+        FileShare share = fileShareRepository
+                .findByIdAndSharedWith_Id(shareId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Shared file not found"));
+
+        if (!"VIEW".equals(share.getPermission())) {
+            throw new IllegalArgumentException(
+                    "You do not have view permission");
+        }
+
+        FileEntity file = share.getFile();
+
+        if (file.isDeleted()) {
+            throw new IllegalArgumentException(
+                    "This file is no longer available");
+        }
+
+        InputStream inputStream =
+                storageService.downloadFile(file.getObjectName());
+
+        activityLogService.logActivity(
+                share.getSharedWith(),
+                ActivityType.VIEW,
+                "Viewed shared file: " + file.getFileName());
+
+        return new SharedFileDownload(
+                inputStream,
+                file.getFileName(),
+                file.getContentType(),
+                file.getSize());
+    }
+
 }

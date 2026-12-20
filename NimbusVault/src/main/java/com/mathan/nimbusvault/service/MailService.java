@@ -1,6 +1,8 @@
 
 package com.mathan.nimbusvault.service;
 
+import java.util.UUID;
+
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -83,25 +85,41 @@ public class MailService {
     }
 
     // File sharing notification email
+ // File sharing notification email
     public void sendFileShareNotification(
             String receiverEmail,
             String ownerName,
             String fileName,
-            String permission) {
+            String permission,
+            UUID shareId) {
+
+        String frontendUrl = "http://localhost:5173/user/shared-with-me";
+
+        String viewLink = frontendUrl + "?shareId=" + shareId + "&action=view";
+        String downloadLink = frontendUrl + "?shareId=" + shareId + "&action=download";
 
         SimpleMailMessage message = new SimpleMailMessage();
 
         message.setTo(receiverEmail);
         message.setSubject("NimbusVault - A File Has Been Shared With You");
 
-        message.setText(
+        String emailBody =
                 "Hello,\n\n" +
                 ownerName + " has shared a file with you on NimbusVault.\n\n" +
                 "File Name: " + fileName + "\n" +
-                "Permission: " + permission + "\n\n" +
-                "You can log in to your NimbusVault account to access this file.\n\n" +
-                "Regards,\nNimbusVault Team"
-        );
+                "Permission: " + permission + "\n\n";
+
+        if ("VIEW".equals(permission)) {
+            emailBody += "View File:\n" + viewLink + "\n\n";
+        } else if ("DOWNLOAD".equals(permission)) {
+            emailBody += "Download File:\n" + downloadLink + "\n\n";
+        }
+
+        emailBody +=
+                "Log in to your NimbusVault account to access this file.\n\n" +
+                "Regards,\nNimbusVault Team";
+
+        message.setText(emailBody);
 
         mailSender.send(message);
     }
