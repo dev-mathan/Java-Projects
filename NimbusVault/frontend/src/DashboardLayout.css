@@ -1,0 +1,364 @@
+
+/* =========================================
+   NIMBUSVAULT - COMMON DASHBOARD LAYOUT
+   Shared by Dashboard, My Files and Shared With Me
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+/* =========================================
+   MAIN PAGE LAYOUT
+========================================= */
+
+.nv-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    background: #f5f6f8;
+    color: #202124;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   COMMON SIDEBAR
+========================================= */
+
+.nv-sidebar {
+    display: flex;
+    flex: 0 0 220px;
+    flex-direction: column;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+    min-height: 100vh;
+    padding: 25px 14px;
+    background: #101a30;
+    color: #fff;
+}
+
+/* LOGO */
+
+.nv-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 35px;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.nv-logo-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #5146e5;
+    color: #fff;
+    font-size: 22px;
+}
+
+/* NAVIGATION */
+
+.nv-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.nv-nav-label {
+    margin: 5px 0 10px;
+    padding: 0 12px;
+    color: #8792a5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.nv-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 42px;
+    padding: 12px 11px;
+    border-radius: 8px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nv-nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    flex-shrink: 0;
+    font-size: 17px;
+    text-align: center;
+}
+
+.nv-nav-link:hover {
+    background: #253247;
+    color: #fff;
+}
+
+.nv-nav-link.active {
+    background: #5146e5;
+    color: #fff;
+}
+
+/* SIDEBAR EXTRA CONTENT */
+
+.nv-sidebar-extra {
+    margin-top: 38px;
+}
+
+/* SIDEBAR FOOTER */
+
+.nv-sidebar-footer {
+    margin-top: auto;
+    padding: 18px 10px 5px;
+    border-top: 1px solid #374151;
+    color: #9ca3af;
+}
+
+.nv-sidebar-footer p {
+    margin: 0 0 6px;
+    color: #d1d5db;
+    font-size: 12px;
+}
+
+.nv-sidebar-footer small {
+    color: #9ca3af;
+    font-size: 11px;
+}
+
+/* =========================================
+   COMMON MAIN CONTENT
+========================================= */
+
+.nv-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    width: calc(100% - 220px);
+    padding: 0 30px 40px;
+}
+
+/* =========================================
+   COMMON TOPBAR
+========================================= */
+
+.nv-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: calc(100% + 60px);
+    min-height: 72px;
+    margin: 0 -30px 30px;
+    padding: 12px 30px;
+    background: #fff;
+    border-bottom: 1px solid #e8eaed;
+}
+
+.nv-topbar-heading {
+    min-width: 0;
+}
+
+.nv-topbar-heading h2 {
+    margin: 0 0 5px;
+    color: #202124;
+    font-size: 19px;
+    font-weight: 650;
+}
+
+.nv-topbar-heading p {
+    margin: 0;
+    color: #85899a;
+    font-size: 12px;
+}
+
+/* TOPBAR ACTION */
+
+.nv-topbar-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 39px;
+    padding: 9px 14px;
+    border: 1px solid #5146e5;
+    border-radius: 8px;
+    background: #5146e5;
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.nv-topbar-action:hover {
+    background: #4035cc;
+}
+
+/* =========================================
+   COMMON PAGE CONTENT
+========================================= */
+
+.nv-page-content {
+    width: 100%;
+    max-width: 1500px;
+    min-width: 0;
+    margin: 0 auto;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1000px) {
+    .nv-sidebar {
+        flex: 0 0 190px;
+        width: 190px;
+        min-width: 190px;
+        max-width: 190px;
+    }
+
+    .nv-main {
+        width: calc(100% - 190px);
+        padding: 0 20px 35px;
+    }
+
+    .nv-topbar {
+        width: calc(100% + 40px);
+        margin: 0 -20px 30px;
+        padding: 12px 20px;
+    }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+    .nv-layout {
+        flex-direction: column;
+    }
+
+    .nv-sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: auto;
+        padding: 15px;
+    }
+
+    .nv-logo {
+        padding: 0 5px 14px;
+        font-size: 18px;
+    }
+
+    .nv-nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .nv-nav-label {
+        grid-column: 1 / -1;
+        margin: 0 0 3px;
+        padding-left: 5px;
+    }
+
+    .nv-nav-link {
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 7px;
+        font-size: 12px;
+    }
+
+    .nv-sidebar-footer,
+    .nv-sidebar-extra {
+        display: none;
+    }
+
+    .nv-main {
+        width: 100%;
+        padding: 0 15px 25px;
+    }
+
+    .nv-topbar {
+        width: calc(100% + 30px);
+        min-height: 65px;
+        margin: 0 -15px 22px;
+        padding: 12px 15px;
+    }
+
+    .nv-topbar-heading h2 {
+        font-size: 17px;
+    }
+
+    .nv-topbar-heading p {
+        font-size: 11px;
+    }
+
+    .nv-topbar-action {
+        min-height: 36px;
+        padding: 8px 11px;
+        font-size: 12px;
+    }
+
+    .nv-page-content {
+        padding: 0;
+    }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 420px) {
+    .nv-nav {
+        gap: 6px;
+    }
+
+    .nv-nav-link {
+        flex-direction: column;
+        gap: 4px;
+        padding: 9px 5px;
+        font-size: 10px;
+    }
+
+    .nv-topbar {
+        gap: 8px;
+    }
+
+    .nv-topbar-heading h2 {
+        font-size: 15px;
+    }
+
+    .nv-topbar-heading p {
+        font-size: 10px;
+    }
+
+    .nv-topbar-action {
+        gap: 5px;
+        padding: 8px;
+        font-size: 10px;
+    }
+}

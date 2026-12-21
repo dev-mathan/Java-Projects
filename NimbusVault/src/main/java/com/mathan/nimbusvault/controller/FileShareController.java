@@ -37,7 +37,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequiredArgsConstructor
 @Tag(
     name = "File Sharing",
-    description = "APIs for sharing files with other users, managing permissions and downloading shared files"
+    description = "APIs for sharing files, managing permissions, viewing and downloading shared files"
 )
 public class FileShareController {
 
@@ -58,12 +58,11 @@ public class FileShareController {
     // Share a file with another user
     @Operation(
         summary = "Share a file with another user",
-        description = "Shares a file with another registered NimbusVault user. The request specifies the recipient and permission (VIEW or DOWNLOAD)."
+        description = "Shares a file with another registered NimbusVault user. Permission must be VIEW or DOWNLOAD."
     )
     @PostMapping("/files/{fileId}")
     public ResponseEntity<FileShareResponse> shareFile(
-
-            @Parameter(description = "UUID of the file to share", required = true)
+            @Parameter(description = "UUID of the file to share")
             @PathVariable UUID fileId,
 
             @Valid @RequestBody ShareFileRequest request,
@@ -83,7 +82,7 @@ public class FileShareController {
     // Get files shared with me
     @Operation(
         summary = "Get files shared with me",
-        description = "Retrieves all files that other users have shared with the authenticated user."
+        description = "Retrieves all files shared with the authenticated user."
     )
     @GetMapping("/with-me")
     public ResponseEntity<List<FileShareResponse>> getSharedWithMe(
@@ -98,7 +97,7 @@ public class FileShareController {
     // Get files shared by me
     @Operation(
         summary = "Get files shared by me",
-        description = "Retrieves all files that the authenticated user has shared with other users."
+        description = "Retrieves all files shared by the authenticated user."
     )
     @GetMapping("/by-me")
     public ResponseEntity<List<FileShareResponse>> getSharedByMe(
@@ -113,12 +112,11 @@ public class FileShareController {
     // Revoke a file share
     @Operation(
         summary = "Revoke file sharing",
-        description = "Revokes an existing file share created by the authenticated user. The recipient will no longer have access through this share."
+        description = "Allows the file owner to revoke an existing file share."
     )
     @DeleteMapping("/{shareId}")
     public ResponseEntity<Void> revokeShare(
-
-            @Parameter(description = "UUID of the file share to revoke", required = true)
+            @Parameter(description = "UUID of the file share")
             @PathVariable UUID shareId,
 
             Authentication authentication) {
@@ -133,12 +131,11 @@ public class FileShareController {
     // Download a shared file
     @Operation(
         summary = "Download a shared file",
-        description = "Downloads a file shared with the authenticated user. The user must have DOWNLOAD permission."
+        description = "Downloads a shared file. Only recipients with DOWNLOAD permission are allowed."
     )
     @GetMapping("/{shareId}/download")
     public ResponseEntity<InputStreamResource> downloadSharedFile(
-
-            @Parameter(description = "UUID of the file share", required = true)
+            @Parameter(description = "UUID of the file share")
             @PathVariable UUID shareId,
 
             Authentication authentication) {
@@ -150,14 +147,7 @@ public class FileShareController {
                         shareId,
                         user.getId());
 
-        MediaType mediaType;
-
-        try {
-            mediaType = MediaType.parseMediaType(
-                    download.contentType());
-        } catch (Exception e) {
-            mediaType = MediaType.APPLICATION_OCTET_STREAM;
-        }
+        MediaType mediaType = getMediaType(download.contentType());
 
         return ResponseEntity.ok()
                 .contentType(mediaType)
@@ -170,15 +160,15 @@ public class FileShareController {
                                 .toString())
                 .body(new InputStreamResource(download.inputStream()));
     }
+
     // View a shared file
     @Operation(
         summary = "View a shared file",
-        description = "Views a file shared with the authenticated user. The user must have VIEW permission."
+        description = "Displays a shared file inline. Recipients with either VIEW or DOWNLOAD permission can access it."
     )
     @GetMapping("/{shareId}/view")
     public ResponseEntity<InputStreamResource> viewSharedFile(
-
-            @Parameter(description = "UUID of the file share", required = true)
+            @Parameter(description = "UUID of the file share")
             @PathVariable UUID shareId,
 
             Authentication authentication) {
@@ -190,14 +180,7 @@ public class FileShareController {
                         shareId,
                         user.getId());
 
-        MediaType mediaType;
-
-        try {
-            mediaType = MediaType.parseMediaType(
-                    view.contentType());
-        } catch (Exception e) {
-            mediaType = MediaType.APPLICATION_OCTET_STREAM;
-        }
+        MediaType mediaType = getMediaType(view.contentType());
 
         return ResponseEntity.ok()
                 .contentType(mediaType)
@@ -209,5 +192,15 @@ public class FileShareController {
                                 .build()
                                 .toString())
                 .body(new InputStreamResource(view.inputStream()));
+    }
+
+    // Get file content type safely
+    private MediaType getMediaType(String contentType) {
+
+        try {
+            return MediaType.parseMediaType(contentType);
+        } catch (Exception e) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
     }
 }

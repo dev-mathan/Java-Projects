@@ -1,386 +1,302 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 import apiRequest from '../services/api';
+import '../DashboardLayout.css';
 import './SharedWithMe.css';
 
 function SharedWithMe() {
-
-    const [searchParams] = useSearchParams();
-
     const [sharedFiles, setSharedFiles] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
     const [activeAction, setActiveAction] = useState(null);
 
-    // Prevent the same email action from executing more than once.
+    const [searchParams] = useSearchParams();
     const processedEmailAction = useRef(null);
 
     const shareId = searchParams.get('shareId');
     const emailAction = searchParams.get('action');
 
-    // FETCH SHARED FILES
     const fetchSharedFiles = useCallback(async () => {
-
         try {
-
             setIsLoading(true);
             setError('');
 
             const data = await apiRequest('/shares/with-me');
-
-            const files = Array.isArray(data) ? data : [];
-
-            setSharedFiles(files);
-
-            return files;
-
+            setSharedFiles(Array.isArray(data) ? data : []);
         } catch (err) {
-
             setError(err.message || 'Unable to load shared files.');
-
-            return null;
-
         } finally {
-
             setIsLoading(false);
-
         }
-
     }, []);
 
-    // LOAD SHARED FILES WHEN PAGE OPENS
     useEffect(() => {
-
         fetchSharedFiles();
-
     }, [fetchSharedFiles]);
 
-    // FORMAT DATE
     function formatDate(date) {
-
         if (!date) return 'Unknown date';
 
-        return new Date(date).toLocaleString();
+        const parsedDate = new Date(date);
 
+        if (Number.isNaN(parsedDate.getTime())) {
+            return 'Unknown date';
+        }
+
+        return parsedDate.toLocaleString();
     }
 
-    // VIEW SHARED FILE
-    async function handleView(file, openInNewTab = true) {
-
+    async function handleView(file, fromEmail = false) {
         let previewWindow = null;
 
-        // Open the tab immediately for manual clicks.
-        // Automatic email actions use the current tab.
-        if (openInNewTab) {
-
+        if (!fromEmail) {
             previewWindow = window.open('', '_blank');
 
             if (!previewWindow) {
-
                 setError('Please allow pop-ups to preview shared files.');
-
                 return;
-
             }
+
+            previewWindow.document.title = 'Opening shared file...';
+            previewWindow.document.body.innerHTML =
+                '<p style="font-family:Arial;padding:20px">Opening your file...</p>';
         }
 
         try {
-
             setActiveAction(`${file.id}-view`);
             setError('');
 
-            const response = await apiRequest(
-                `/shares/${file.id}/view`
-            );
-
+            const response = await apiRequest(`/shares/${file.id}/view`);
             const blob = await response.blob();
+            const fileUrl = window.URL.createObjectURL(blob);
 
-            const fileUrl = URL.createObjectURL(blob);
-
-            if (openInNewTab) {
-
-                previewWindow.location.href = fileUrl;
-
-            } else {
-
-                // Open the authorized file in the current tab.
+            if (fromEmail) {
                 window.location.assign(fileUrl);
-
+            } else if (previewWindow && !previewWindow.closed) {
+                previewWindow.location.href = fileUrl;
+            } else {
+                window.URL.revokeObjectURL(fileUrl);
+                throw new Error('Unable to open the preview window.');
             }
-
-            // Release the temporary browser URL later.
-            window.setTimeout(() => {
-
-                URL.revokeObjectURL(fileUrl);
-
-            }, 60000);
-
         } catch (err) {
-
-            if (previewWindow) {
+            if (previewWindow && !previewWindow.closed) {
                 previewWindow.close();
             }
 
             setError(err.message || 'Unable to preview this file.');
-
         } finally {
-
             setActiveAction(null);
-
         }
-
     }
 
-    // DOWNLOAD SHARED FILE
     async function handleDownload(file) {
-
         try {
-
             setActiveAction(`${file.id}-download`);
             setError('');
 
-            const response = await apiRequest(
-                `/shares/${file.id}/download`
-            );
-
+            const response = await apiRequest(`/shares/${file.id}/download`);
             const blob = await response.blob();
-
-            const fileUrl = URL.createObjectURL(blob);
+            const fileUrl = window.URL.createObjectURL(blob);
 
             const link = document.createElement('a');
-
             link.href = fileUrl;
             link.download = file.fileName || 'shared-file';
 
             document.body.appendChild(link);
-
             link.click();
-
             link.remove();
 
-            // Allow the browser time to start the download.
             window.setTimeout(() => {
-
-                URL.revokeObjectURL(fileUrl);
-
+                window.URL.revokeObjectURL(fileUrl);
             }, 60000);
-
         } catch (err) {
-
             setError(err.message || 'Unable to download this file.');
-
         } finally {
-
             setActiveAction(null);
-
         }
-
     }
 
-    // AUTOMATICALLY PROCESS EMAIL LINKS
     useEffect(() => {
-
-        // Wait until shared files have finished loading.
-        if (isLoading || error) {
+        if (isLoading || !shareId || !emailAction) {
             return;
         }
 
-        // No email action requested.
-        if (!shareId && !emailAction) {
-            return;
-        }
+        const actionKey = `${shareId}-${emailAction}`;
 
-        if (!shareId || !emailAction) {
-
-            setError('Invalid shared-file link.');
-
-            return;
-
-        }
-
-        const actionKey = `${shareId}:${emailAction}`;
-
-        // Avoid processing the same email link repeatedly.
         if (processedEmailAction.current === actionKey) {
             return;
         }
 
         processedEmailAction.current = actionKey;
 
-        // Find the requested shared file.
-        const file = sharedFiles.find(
-            item => String(item.id) === String(shareId)
-        );
+        async function processEmailAction() {
+            if (emailAction !== 'view' && emailAction !== 'download') {
+                setError('Invalid file-sharing link.');
+                return;
+            }
 
-        if (!file) {
-
-            setError(
-                'This file was not shared with your account or is no longer available.'
+            const file = sharedFiles.find(
+                item => String(item.id) === String(shareId)
             );
 
-            return;
-
-        }
-
-        // Check whether the requested action is valid.
-        if (emailAction === 'view') {
-
-            if (file.permission !== 'VIEW') {
-
+            if (!file) {
                 setError(
-                    'You do not have permission to view this file.'
+                    'This shared file was not found in your account. ' +
+                    'It may have been revoked or shared with another user.'
                 );
-
                 return;
-
             }
 
-            // Automatically open the file in the current tab.
-            handleView(file, false);
-
-        } else if (emailAction === 'download') {
-
-            if (file.permission !== 'DOWNLOAD') {
-
-                setError(
-                    'You do not have permission to download this file.'
-                );
-
+            if (
+                emailAction === 'view' &&
+                !['VIEW', 'DOWNLOAD'].includes(file.permission)
+            ) {
+                setError('You do not have permission to view this file.');
                 return;
-
             }
 
-            // Automatically download the file.
-            handleDownload(file);
+            if (
+                emailAction === 'download' &&
+                file.permission !== 'DOWNLOAD'
+            ) {
+                setError('You do not have permission to download this file.');
+                return;
+            }
 
-        } else {
-
-            setError('Invalid file action.');
-
+            if (emailAction === 'view') {
+                await handleView(file, true);
+            } else {
+                await handleDownload(file);
+            }
         }
 
-    }, [shareId, emailAction, sharedFiles, isLoading, error]);
+        processEmailAction();
+    }, [isLoading, shareId, emailAction, sharedFiles]);
 
     return (
+        <div className="nv-layout shared-files-page">
 
-        <div className="shared-files-page">
+            {/* SIDEBAR */}
+            <aside className="nv-sidebar">
 
-            <aside className="shared-files-sidebar">
-
-                <div className="shared-files-logo">
-                    <span>☁</span>
+                <Link to="/user/dashboard" className="nv-logo">
+                    <span className="nv-logo-icon">☁</span>
                     NimbusVault
-                </div>
+                </Link>
 
-                <nav className="shared-files-nav">
+                <nav className="nv-nav">
 
-                    <Link to="/user/dashboard">
-                        <span>▦</span> Dashboard
-                    </Link>
+                    <span className="nv-nav-label">MENU</span>
 
-                    <Link to="/user/files">
-                        <span>📁</span> My Files
-                    </Link>
-
-                    <Link
-                        to="/user/shared-with-me"
-                        className="active"
+                    <NavLink
+                        to="/user/dashboard"
+                        className={({ isActive }) =>
+                            `nv-nav-link ${isActive ? 'active' : ''}`
+                        }
                     >
-                        <span>🤝</span> Shared With Me
-                    </Link>
+                        <span className="nv-nav-icon">▦</span>
+                        Dashboard
+                    </NavLink>
+
+                    <NavLink
+                        to="/user/files"
+                        className={({ isActive }) =>
+                            `nv-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
+                        <span className="nv-nav-icon">📁</span>
+                        My Files
+                    </NavLink>
+
+                    <NavLink
+                        to="/user/shared-with-me"
+                        className={({ isActive }) =>
+                            `nv-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
+                        <span className="nv-nav-icon">🤝</span>
+                        Shared With Me
+                    </NavLink>
 
                 </nav>
 
-                <div className="shared-files-sidebar-footer">
+                <div className="nv-sidebar-footer">
                     <p>Secure Cloud Storage</p>
                     <small>© 2026 NimbusVault</small>
                 </div>
 
             </aside>
 
-            <main className="shared-files-main">
+            {/* MAIN CONTENT */}
+            <main className="nv-main">
 
-                <header className="shared-files-header">
+                {/* COMMON TOPBAR */}
+                <header className="nv-topbar">
 
-                    <div>
+                    <div className="nv-topbar-heading">
                         <h1>Shared With Me</h1>
-
                         <p>
-                            Access files shared with you by other
-                            NimbusVault users.
+                            Access files shared with you by other NimbusVault users.
                         </p>
                     </div>
 
                     <Link
                         to="/user/dashboard"
-                        className="shared-back-button"
+                        className="nv-topbar-action shared-back-button"
                     >
                         ← Dashboard
                     </Link>
 
                 </header>
 
-                <section className="shared-files-content">
+                {/* PAGE CONTENT */}
+                <section className="nv-page-content shared-files-content">
 
                     <div className="shared-files-title">
 
                         <div>
                             <h2>Received Files</h2>
-
-                            <p>
-                                Files and permissions granted to you.
-                            </p>
+                            <p>Files and permissions granted to you.</p>
                         </div>
 
                         <button
+                            type="button"
                             className="shared-refresh-button"
                             onClick={fetchSharedFiles}
                             disabled={isLoading}
                         >
-                            ↻ Refresh
+                            {isLoading ? 'Refreshing...' : '↻ Refresh'}
                         </button>
 
                     </div>
 
-                    {isLoading && (
-
-                        <div className="shared-message">
-                            Loading shared files...
-                        </div>
-
-                    )}
-
                     {error && (
-
                         <div className="shared-error" role="alert">
                             {error}
                         </div>
+                    )}
 
+                    {isLoading && (
+                        <div className="shared-message">
+                            Loading shared files...
+                        </div>
                     )}
 
                     {!isLoading && !error && sharedFiles.length === 0 && (
-
                         <div className="shared-empty">
-
                             <div>📂</div>
-
                             <h3>No shared files yet</h3>
-
                             <p>
                                 Files shared with you will appear here.
                             </p>
-
                         </div>
-
                     )}
 
                     {!isLoading && sharedFiles.length > 0 && (
-
                         <div className="shared-files-list">
 
-                            {sharedFiles.map((file) => (
-
+                            {sharedFiles.map(file => (
                                 <article
                                     className="shared-file-card"
                                     key={file.id}
@@ -391,17 +307,15 @@ function SharedWithMe() {
                                     </div>
 
                                     <div className="shared-file-details">
-
                                         <h3>{file.fileName}</h3>
 
                                         <p>
-                                            Shared by: {file.ownerName}
+                                            Shared by: {file.ownerName || 'Unknown user'}
                                         </p>
 
                                         <small>
                                             Received: {formatDate(file.createdAt)}
                                         </small>
-
                                     </div>
 
                                     <div className="shared-file-actions">
@@ -416,9 +330,9 @@ function SharedWithMe() {
                                             {file.permission}
                                         </span>
 
-                                        {file.permission === 'VIEW' && (
-
+                                        {['VIEW', 'DOWNLOAD'].includes(file.permission) && (
                                             <button
+                                                type="button"
                                                 className="shared-view-button"
                                                 onClick={() => handleView(file)}
                                                 disabled={activeAction !== null}
@@ -427,12 +341,11 @@ function SharedWithMe() {
                                                     ? 'Opening...'
                                                     : 'View'}
                                             </button>
-
                                         )}
 
                                         {file.permission === 'DOWNLOAD' && (
-
                                             <button
+                                                type="button"
                                                 className="shared-download-button"
                                                 onClick={() => handleDownload(file)}
                                                 disabled={activeAction !== null}
@@ -441,17 +354,14 @@ function SharedWithMe() {
                                                     ? 'Downloading...'
                                                     : 'Download'}
                                             </button>
-
                                         )}
 
                                     </div>
 
                                 </article>
-
                             ))}
 
                         </div>
-
                     )}
 
                 </section>
@@ -459,9 +369,7 @@ function SharedWithMe() {
             </main>
 
         </div>
-
     );
-
 }
 
 export default SharedWithMe;

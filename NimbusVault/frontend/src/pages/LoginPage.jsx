@@ -40,9 +40,7 @@ function LoginPage() {
         const newErrors = {};
 
         if (!email.trim()) {
-
             newErrors.email = 'Please enter your email address.';
-
         } else {
 
             const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -89,7 +87,7 @@ function LoginPage() {
 
         localStorage.setItem('user', JSON.stringify(data));
 
-        // GET THE ORIGINAL REQUESTED URL
+        // GET ORIGINAL REQUESTED URL
         const from = location.state?.from;
 
         const requestedPath = from?.pathname || '';
@@ -185,7 +183,6 @@ function LoginPage() {
         setErrors({});
         setMessage('');
 
-        // VALIDATE FORM BEFORE API CALL
         if (!validateForm()) {
             return;
         }
@@ -249,7 +246,6 @@ function LoginPage() {
         } finally {
 
             setIsLoading(false);
-
         }
     }
 
@@ -398,7 +394,7 @@ function LoginPage() {
 
                                 </div>
 
-                                {/* PASSWORD ERROR BELOW PASSWORD BOX */}
+                                {/* PASSWORD ERROR */}
                                 {errors.password && (
                                     <p
                                         className="field-error"
@@ -464,7 +460,6 @@ function LoginPage() {
             </div>
 
         </main>
-
     );
 }
 

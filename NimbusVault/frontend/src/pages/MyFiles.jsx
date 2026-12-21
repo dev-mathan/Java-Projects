@@ -1,7 +1,8 @@
 
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import apiRequest from '../services/api';
+import '../DashboardLayout.css';
 import './MyFiles.css';
 
 function MyFiles() {
@@ -15,12 +16,15 @@ function MyFiles() {
     const [message, setMessage] = useState('');
     const [uploading, setUploading] = useState(false);
 
-    // Create Folder Modal
+    const [searchTerm, setSearchTerm] = useState('');
+    const [sortOrder, setSortOrder] = useState('newest');
+
+    // Folder modal
     const [showFolderModal, setShowFolderModal] = useState(false);
     const [newFolderName, setNewFolderName] = useState('');
     const [creatingFolder, setCreatingFolder] = useState(false);
 
-    // Share File Modal
+    // Share modal
     const [showShareModal, setShowShareModal] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
     const [shareEmail, setShareEmail] = useState('');
@@ -30,11 +34,26 @@ function MyFiles() {
     const [sharingFile, setSharingFile] = useState(false);
     const [shareError, setShareError] = useState('');
 
+    const storedUser = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('user') || '{}');
+        } catch {
+            return {};
+        }
+    })();
+
+    const displayName =
+        storedUser.name ||
+        storedUser.fullName ||
+        storedUser.username ||
+        'My Account';
+
+    const displayInitial = displayName.charAt(0).toUpperCase();
+
     useEffect(() => {
         loadContents();
     }, [currentFolder]);
 
-    // Load folders and files
     async function loadContents() {
         try {
             setLoading(true);
@@ -69,23 +88,48 @@ function MyFiles() {
         }
     }
 
-    // Open Create Folder Modal
+    const filteredFolders = useMemo(() => {
+        return folders.filter(folder =>
+            folder.folderName
+                ?.toLowerCase()
+                .includes(searchTerm.toLowerCase())
+        );
+    }, [folders, searchTerm]);
+
+    const filteredFiles = useMemo(() => {
+        const result = files.filter(file =>
+            file.fileName
+                ?.toLowerCase()
+                .includes(searchTerm.toLowerCase())
+        );
+
+        return [...result].sort((a, b) => {
+            const dateA = new Date(a.createdAt || 0).getTime();
+            const dateB = new Date(b.createdAt || 0).getTime();
+
+            if (sortOrder === 'oldest') return dateA - dateB;
+
+            if (sortOrder === 'name') {
+                return (a.fileName || '').localeCompare(b.fileName || '');
+            }
+
+            return dateB - dateA;
+        });
+    }, [files, searchTerm, sortOrder]);
+
     function openFolderModal() {
         setNewFolderName('');
         setError('');
         setShowFolderModal(true);
     }
 
-    // Close Create Folder Modal
     function closeFolderModal() {
         if (creatingFolder) return;
 
         setShowFolderModal(false);
         setNewFolderName('');
-        setError('');
     }
 
-    // Create Folder
     async function createFolder(event) {
         event.preventDefault();
 
@@ -113,7 +157,6 @@ function MyFiles() {
             setNewFolderName('');
 
             await loadContents();
-
             setMessage('Folder created successfully.');
         } catch (err) {
             setError(err.message || 'Unable to create folder.');
@@ -122,11 +165,10 @@ function MyFiles() {
         }
     }
 
-    // Upload File
     async function uploadFile(event) {
-        const selectedFile = event.target.files[0];
+        const selected = event.target.files[0];
 
-        if (!selectedFile) return;
+        if (!selected) return;
 
         try {
             setUploading(true);
@@ -134,7 +176,7 @@ function MyFiles() {
             setMessage('');
 
             const formData = new FormData();
-            formData.append('file', selectedFile);
+            formData.append('file', selected);
 
             if (currentFolder) {
                 formData.append('folderId', currentFolder.id);
@@ -146,7 +188,6 @@ function MyFiles() {
             });
 
             await loadContents();
-
             setMessage('File uploaded successfully.');
         } catch (err) {
             setError(err.message || 'Unable to upload file.');
@@ -156,12 +197,9 @@ function MyFiles() {
         }
     }
 
-    // Download File
     async function downloadFile(file) {
         try {
-            const response = await apiRequest(
-                `/files/${file.id}/download`
-            );
+            const response = await apiRequest(`/files/${file.id}/download`);
 
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
@@ -180,14 +218,13 @@ function MyFiles() {
         }
     }
 
-    // Rename File
     async function renameFile(file) {
         const newFileName = window.prompt(
             'Enter the new file name:',
             file.fileName
         );
 
-        if (!newFileName || !newFileName.trim()) return;
+        if (!newFileName?.trim()) return;
 
         try {
             await apiRequest(
@@ -202,7 +239,6 @@ function MyFiles() {
         }
     }
 
-    // Delete File
     async function deleteFile(file) {
         const confirmed = window.confirm(
             `Move "${file.fileName}" to trash?`
@@ -222,7 +258,6 @@ function MyFiles() {
         }
     }
 
-    // Open Share Modal
     function openShareModal(file) {
         setSelectedFile(file);
         setShareEmail('');
@@ -233,7 +268,6 @@ function MyFiles() {
         setMessage('');
     }
 
-    // Close Share Modal
     function closeShareModal() {
         if (searchingUser || sharingFile) return;
 
@@ -245,7 +279,6 @@ function MyFiles() {
         setShareError('');
     }
 
-    // Find Recipient by Email
     async function findRecipient() {
         const email = shareEmail.trim();
 
@@ -265,15 +298,12 @@ function MyFiles() {
 
             setRecipient(user);
         } catch (err) {
-            setShareError(
-                err.message || 'Unable to find this user.'
-            );
+            setShareError(err.message || 'Unable to find this user.');
         } finally {
             setSearchingUser(false);
         }
     }
 
-    // Share File with Recipient
     async function shareFile() {
         if (!selectedFile || !recipient) {
             setShareError('Please find a recipient first.');
@@ -284,21 +314,19 @@ function MyFiles() {
             setSharingFile(true);
             setShareError('');
 
-            await apiRequest(
-                `/shares/files/${selectedFile.id}`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        sharedWithUserId: recipient.id,
-                        permission: permission
-                    })
-                }
-            );
+            await apiRequest(`/shares/files/${selectedFile.id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    sharedWithUserId: recipient.id,
+                    permission
+                })
+            });
 
             const sharedFileName = selectedFile.fileName;
+            const recipientEmail = recipient.email;
 
             setShowShareModal(false);
             setSelectedFile(null);
@@ -307,50 +335,36 @@ function MyFiles() {
             setPermission('VIEW');
 
             setMessage(
-                `"${sharedFileName}" shared successfully with ${recipient.email}.`
+                `"${sharedFileName}" shared successfully with ${recipientEmail}.`
             );
-
         } catch (err) {
-            setShareError(
-                err.message || 'Unable to share this file.'
-            );
+            setShareError(err.message || 'Unable to share this file.');
         } finally {
             setSharingFile(false);
         }
     }
 
-    // Open Folder
     function openFolder(folder) {
-        setFolderHistory(previous => [
-            ...previous,
-            currentFolder
-        ]);
-
+        setFolderHistory(previous => [...previous, currentFolder]);
         setCurrentFolder(folder);
         setMessage('');
         setError('');
     }
 
-    // Navigate Back to Previous Folder
     function goBack() {
         if (folderHistory.length === 0) {
             setCurrentFolder(null);
             return;
         }
 
-        const previousFolder =
-            folderHistory[folderHistory.length - 1];
+        const previousFolder = folderHistory[folderHistory.length - 1];
 
-        setFolderHistory(previous =>
-            previous.slice(0, -1)
-        );
-
+        setFolderHistory(previous => previous.slice(0, -1));
         setCurrentFolder(previousFolder);
         setMessage('');
         setError('');
     }
 
-    // Navigate to Root Folder
     function goToRoot() {
         setCurrentFolder(null);
         setFolderHistory([]);
@@ -358,7 +372,6 @@ function MyFiles() {
         setError('');
     }
 
-    // Format File Size
     function formatSize(bytes) {
         if (!bytes) return '0 Bytes';
 
@@ -372,67 +385,317 @@ function MyFiles() {
         return `${(bytes / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
     }
 
+    function formatDate(date) {
+        if (!date) return '-';
+
+        return new Date(date).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
     return (
-        <div className="my-files-page">
+        <div className="nv-layout my-files-layout">
 
-            {/* Back to Dashboard */}
-            <Link
-                to="/user/dashboard"
-                className="my-files-back"
-                title="Back to Dashboard"
-                aria-label="Back to Dashboard"
-            >
-                <svg
-                    viewBox="0 0 24 24"
-                    width="24"
-                    height="24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                >
-                    <path d="M19 12H5" />
-                    <path d="M12 19l-7-7 7-7" />
-                </svg>
-            </Link>
+            {/* COMMON SIDEBAR */}
+            <aside className="nv-sidebar">
 
-            {/* Page Header */}
-            <header className="my-files-header">
+                <Link to="/user/dashboard" className="nv-logo">
+                    <span className="nv-logo-icon">☁</span>
+                    <span>NimbusVault</span>
+                </Link>
 
-                <div>
-                    <h1>My Files</h1>
-                    <p>
-                        Manage your files and folders in NimbusVault.
-                    </p>
-                </div>
+                <nav className="nv-nav">
 
-                <div className="my-files-actions">
+                    <p className="nv-nav-label">WORKSPACE</p>
 
-                    <button
-                        onClick={openFolderModal}
-                        className="create-folder-btn"
+                    <NavLink
+                        to="/user/dashboard"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
                     >
-                        + New Folder
-                    </button>
+                        <span className="nv-nav-icon">▦</span>
+                        <span>Dashboard</span>
+                    </NavLink>
 
-                    <label className="upload-file-btn">
-                        {uploading ? 'Uploading...' : '+ Upload File'}
+                    <NavLink
+                        to="/user/files"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
+                    >
+                        <span className="nv-nav-icon">📁</span>
+                        <span>My Files</span>
+                    </NavLink>
 
+                    <NavLink
+                        to="/user/shared-with-me"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
+                    >
+                        <span className="nv-nav-icon">🤝</span>
+                        <span>Shared With Me</span>
+                    </NavLink>
+
+                </nav>
+
+                <div className="nv-sidebar-footer">
+                    <p>Secure cloud storage</p>
+                    <small>© {new Date().getFullYear()} NimbusVault</small>
+                </div>
+
+            </aside>
+
+            {/* COMMON MAIN CONTENT */}
+            <main className="nv-main">
+
+                {/* COMMON TOPBAR */}
+                <header className="nv-topbar">
+
+                    <div className="my-files-search">
+                        <span>⌕</span>
                         <input
-                            type="file"
-                            onChange={uploadFile}
-                            disabled={uploading}
-                            hidden
+                            type="search"
+                            placeholder="Search files and folders"
+                            value={searchTerm}
+                            onChange={event => setSearchTerm(event.target.value)}
                         />
-                    </label>
+                    </div>
+
+                    <div className="my-files-account">
+                        <span className="my-files-avatar">
+                            {displayInitial}
+                        </span>
+
+                        <span>{displayName}</span>
+
+                        <Link to="/login">Sign out</Link>
+                    </div>
+
+                </header>
+
+                {/* MY FILES CONTENT */}
+                <div className="nv-page-content">
+
+                    {/* PAGE HEADING */}
+                    <div className="my-files-heading">
+
+                        <div>
+                            <h1>My Files</h1>
+                            <p>Manage your files and folders in NimbusVault.</p>
+                        </div>
+
+                        <div className="my-files-heading-actions">
+
+                            <select
+                                className="my-files-sort"
+                                value={sortOrder}
+                                onChange={event => setSortOrder(event.target.value)}
+                                aria-label="Sort files"
+                            >
+                                <option value="newest">Newest first</option>
+                                <option value="oldest">Oldest first</option>
+                                <option value="name">Name</option>
+                            </select>
+
+                            <button
+                                className="my-files-create-btn"
+                                onClick={openFolderModal}
+                            >
+                                + New folder
+                            </button>
+
+                            <label className="my-files-upload-btn">
+                                {uploading ? 'Uploading...' : '↑ Upload file'}
+
+                                <input
+                                    type="file"
+                                    onChange={uploadFile}
+                                    disabled={uploading}
+                                />
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    {/* BREADCRUMB */}
+                    <div className="my-files-breadcrumb">
+                        <button onClick={goToRoot}>My Files</button>
+
+                        {currentFolder && (
+                            <>
+                                <span>/</span>
+                                <strong>{currentFolder.folderName}</strong>
+                            </>
+                        )}
+                    </div>
+
+                    {currentFolder && (
+                        <button
+                            className="my-files-back-folder"
+                            onClick={goBack}
+                        >
+                            ← Back to previous folder
+                        </button>
+                    )}
+
+                    {message && (
+                        <p className="files-success" role="status">
+                            {message}
+                        </p>
+                    )}
+
+                    {!showFolderModal && !showShareModal && error && (
+                        <p className="files-error" role="alert">
+                            {error}
+                        </p>
+                    )}
+
+                    {loading ? (
+                        <div className="my-files-loading">
+                            Loading your files...
+                        </div>
+                    ) : (
+                        <>
+                            {/* FOLDERS */}
+                            <section className="my-files-folder-section">
+
+                                <div className="my-files-section-heading">
+                                    <h2>Folders</h2>
+                                    <span>{filteredFolders.length} folders</span>
+                                </div>
+
+                                {filteredFolders.length === 0 ? (
+                                    <p className="my-files-empty">
+                                        No folders found.
+                                    </p>
+                                ) : (
+                                    <div className="my-files-folder-grid">
+
+                                        {filteredFolders.map(folder => (
+                                            <button
+                                                className="my-files-folder-card"
+                                                key={folder.id}
+                                                onClick={() => openFolder(folder)}
+                                            >
+                                                <span className="my-files-folder-icon">
+                                                    📁
+                                                </span>
+
+                                                <span className="my-files-folder-name">
+                                                    {folder.folderName}
+                                                </span>
+
+                                                <span className="my-files-folder-type">
+                                                    Folder
+                                                </span>
+                                            </button>
+                                        ))}
+
+                                    </div>
+                                )}
+
+                            </section>
+
+                            {/* FILES */}
+                            <section className="my-files-table-section">
+
+                                <div className="my-files-section-heading">
+                                    <h2>Files</h2>
+                                    <span>{filteredFiles.length} files</span>
+                                </div>
+
+                                {filteredFiles.length === 0 ? (
+                                    <div className="my-files-empty-table">
+                                        <span>📄</span>
+                                        <p>No files found.</p>
+                                    </div>
+                                ) : (
+                                    <div className="my-files-table-wrapper">
+
+                                        <table className="my-files-table">
+
+                                            <thead>
+                                                <tr>
+                                                    <th>Name</th>
+                                                    <th>Size</th>
+                                                    <th>Uploaded</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                {filteredFiles.map(file => (
+                                                    <tr key={file.id}>
+
+                                                        <td className="my-files-name-cell">
+                                                            <span className="my-files-document-icon">
+                                                                📄
+                                                            </span>
+                                                            <span>{file.fileName}</span>
+                                                        </td>
+
+                                                        <td>{formatSize(file.size)}</td>
+
+                                                        <td>{formatDate(file.createdAt)}</td>
+
+                                                        <td>
+                                                            <div className="my-files-row-actions">
+
+                                                                <button
+                                                                    className="my-files-download-btn"
+                                                                    onClick={() => downloadFile(file)}
+                                                                >
+                                                                    Download
+                                                                </button>
+
+                                                                <button
+                                                                    className="my-files-share-btn"
+                                                                    onClick={() => openShareModal(file)}
+                                                                >
+                                                                    Share
+                                                                </button>
+
+                                                                <button
+                                                                    className="my-files-rename-btn"
+                                                                    onClick={() => renameFile(file)}
+                                                                >
+                                                                    Rename
+                                                                </button>
+
+                                                                <button
+                                                                    className="my-files-delete-btn"
+                                                                    onClick={() => deleteFile(file)}
+                                                                >
+                                                                    Delete
+                                                                </button>
+
+                                                            </div>
+                                                        </td>
+
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+                                )}
+
+                            </section>
+
+                        </>
+                    )}
 
                 </div>
 
-            </header>
+            </main>
 
-            {/* Create Folder Modal */}
+            {/* CREATE FOLDER MODAL */}
             {showFolderModal && (
                 <div
                     className="folder-modal-overlay"
@@ -450,18 +713,14 @@ function MyFiles() {
                                 type="text"
                                 placeholder="Untitled folder"
                                 value={newFolderName}
-                                onChange={event =>
-                                    setNewFolderName(event.target.value)
-                                }
+                                onChange={event => setNewFolderName(event.target.value)}
                                 maxLength={255}
                                 autoFocus
                                 required
                             />
 
                             {error && (
-                                <p className="files-error">
-                                    {error}
-                                </p>
+                                <p className="files-error">{error}</p>
                             )}
 
                             <div className="folder-modal-actions">
@@ -490,7 +749,7 @@ function MyFiles() {
                 </div>
             )}
 
-            {/* Share File Modal */}
+            {/* SHARE FILE MODAL */}
             {showShareModal && selectedFile && (
                 <div
                     className="folder-modal-overlay"
@@ -511,6 +770,7 @@ function MyFiles() {
                         </label>
 
                         <div className="share-search-row">
+
                             <input
                                 type="email"
                                 placeholder="Enter registered user's email"
@@ -531,27 +791,24 @@ function MyFiles() {
                             >
                                 {searchingUser ? 'Searching...' : 'Find User'}
                             </button>
+
                         </div>
 
-                        {/* Recipient Details */}
                         {recipient && (
                             <div className="share-recipient-card">
-                                <span className="share-recipient-icon">
-                                    👤
-                                </span>
+
+                                <span className="share-recipient-icon">👤</span>
 
                                 <div>
                                     <strong>{recipient.name}</strong>
                                     <p>{recipient.email}</p>
                                 </div>
 
-                                <span className="share-verified">
-                                    ✓ Found
-                                </span>
+                                <span className="share-verified">✓ Found</span>
+
                             </div>
                         )}
 
-                        {/* Permission Selection */}
                         <label className="share-input-label">
                             Permission
                         </label>
@@ -559,24 +816,17 @@ function MyFiles() {
                         <select
                             className="share-permission-select"
                             value={permission}
-                            onChange={event =>
-                                setPermission(event.target.value)
-                            }
+                            onChange={event => setPermission(event.target.value)}
                             disabled={sharingFile}
                         >
-                            <option value="VIEW">
-                                View Only
-                            </option>
-
-                            <option value="DOWNLOAD">
-                                View and Download
-                            </option>
+                            <option value="VIEW">View Only</option>
+                            <option value="DOWNLOAD">View and Download</option>
                         </select>
 
                         <p className="share-permission-info">
                             {permission === 'VIEW'
-                                ? 'The recipient can view the shared file but cannot download it.'
-                                : 'The recipient can view and download the shared file.'}
+                                ? 'The recipient can view the file but cannot download it.'
+                                : 'The recipient can view and download the file.'}
                         </p>
 
                         {shareError && (
@@ -585,7 +835,6 @@ function MyFiles() {
                             </p>
                         )}
 
-                        {/* Share Modal Actions */}
                         <div className="folder-modal-actions">
 
                             <button
@@ -610,179 +859,6 @@ function MyFiles() {
 
                     </div>
                 </div>
-            )}
-
-            {/* Breadcrumb */}
-            <div className="my-files-breadcrumb">
-
-                <button onClick={goToRoot}>
-                    My Files
-                </button>
-
-                {currentFolder && (
-                    <>
-                        <span>/</span>
-                        <strong>{currentFolder.folderName}</strong>
-                    </>
-                )}
-
-            </div>
-
-            {/* Previous Folder Navigation */}
-            {currentFolder && (
-                <button
-                    className="back-folder-btn"
-                    onClick={goBack}
-                >
-                    ← Back
-                </button>
-            )}
-
-            {/* Success Message */}
-            {message && (
-                <p className="files-success">
-                    {message}
-                </p>
-            )}
-
-            {/* Error Message */}
-            {!showFolderModal && !showShareModal && error && (
-                <p className="files-error" role="alert">
-                    {error}
-                </p>
-            )}
-
-            {/* Loading */}
-            {loading ? (
-                <p className="files-loading">
-                    Loading your files...
-                </p>
-            ) : (
-                <>
-
-                    {/* Folders Section */}
-                    <section className="files-section">
-
-                        <h2>Folders</h2>
-
-                        {folders.length === 0 ? (
-                            <p className="files-empty">
-                                No folders found.
-                            </p>
-                        ) : (
-                            <div className="files-grid">
-
-                                {folders.map(folder => (
-                                    <button
-                                        className="folder-card"
-                                        key={folder.id}
-                                        onClick={() => openFolder(folder)}
-                                    >
-                                        <span className="folder-icon">
-                                            📁
-                                        </span>
-
-                                        <span>
-                                            {folder.folderName}
-                                        </span>
-
-                                        <span className="folder-open">
-                                            Open →
-                                        </span>
-                                    </button>
-                                ))}
-
-                            </div>
-                        )}
-
-                    </section>
-
-                    {/* Files Section */}
-                    <section className="files-section">
-
-                        <h2>Files</h2>
-
-                        {files.length === 0 ? (
-                            <p className="files-empty">
-                                No files found.
-                            </p>
-                        ) : (
-                            <div className="files-table-wrapper">
-
-                                <table className="files-table">
-
-                                    <thead>
-                                        <tr>
-                                            <th>File Name</th>
-                                            <th>Size</th>
-                                            <th>Created At</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-
-                                        {files.map(file => (
-                                            <tr key={file.id}>
-
-                                                <td>
-                                                    📄 {file.fileName}
-                                                </td>
-
-                                                <td>
-                                                    {formatSize(file.size)}
-                                                </td>
-
-                                                <td>
-                                                    {file.createdAt
-                                                        ? new Date(file.createdAt).toLocaleDateString()
-                                                        : '-'}
-                                                </td>
-
-                                                <td className="file-actions">
-
-                                                    <button
-                                                        onClick={() => downloadFile(file)}
-                                                    >
-                                                        Download
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() => renameFile(file)}
-                                                    >
-                                                        Rename
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        className="share-file-btn"
-                                                        onClick={() => openShareModal(file)}
-                                                    >
-                                                        Share
-                                                    </button>
-
-                                                    <button
-                                                        className="delete-file-btn"
-                                                        onClick={() => deleteFile(file)}
-                                                    >
-                                                        Delete
-                                                    </button>
-
-                                                </td>
-
-                                            </tr>
-                                        ))}
-
-                                    </tbody>
-
-                                </table>
-
-                            </div>
-                        )}
-
-                    </section>
-
-                </>
             )}
 
         </div>

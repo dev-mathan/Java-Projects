@@ -1,143 +1,284 @@
 
-/* ==============================
-   MY FILES PAGE
-================================ */
+/* =========================================
+   MY FILES - MAIN LAYOUT
+========================================= */
 
-.my-files-page {
+.my-files-layout {
+    display: flex;
     min-height: 100vh;
     width: 100%;
-    max-width: 100%;
-    padding: 35px;
-    background: #EEEFF3;
-    box-sizing: border-box;
-    overflow-x: hidden;
-}
-
-/* ==============================
-   GOOGLE DRIVE STYLE BACK ARROW
-================================ */
-
-.my-files-back {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 20px;
-    border-radius: 50%;
-    color: #444746;
-    text-decoration: none;
-    transition: background 0.2s ease, color 0.2s ease;
-}
-
-.my-files-back svg {
-    display: block;
-    width: 24px;
-    height: 24px;
-}
-
-.my-files-back:hover {
-    background: #E1E4E8;
+    background: #f5f6f8;
     color: #202124;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
-/* ==============================
-   PAGE HEADER
-================================ */
+/* =========================================
+   SIDEBAR
+========================================= */
 
-.my-files-header {
+.my-files-sidebar {
+    width: 220px;
+    min-width: 220px;
+    min-height: 100vh;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 30px;
-    min-width: 0;
+    flex-direction: column;
+    padding: 25px 14px;
+    background: #101a30;
+    color: #fff;
 }
 
-.my-files-header h1 {
-    color: #20243A;
-    font-size: 30px;
-    margin: 0 0 8px;
-}
-
-.my-files-header p {
-    color: #777D90;
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.5;
-}
-
-.my-files-actions {
+.my-files-logo {
     display: flex;
     align-items: center;
-    gap: 12px;
-}
-
-/* ==============================
-   HEADER BUTTONS
-================================ */
-
-.create-folder-btn,
-.upload-file-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 48px;
-    border: 1px solid #DADCE5;
-    border-radius: 8px;
-    padding: 12px 18px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 15px;
-    background: #FFFFFF;
-    color: #343A55;
-    transition: 0.2s ease;
-    box-sizing: border-box;
+    gap: 10px;
+    padding: 0 10px 35px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 20px;
+    font-weight: 700;
     white-space: nowrap;
 }
 
-.create-folder-btn:hover {
-    background: #F5F4FF;
-    border-color: #5146E5;
+.my-files-logo-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #5146e5;
+    font-size: 22px;
 }
 
-.upload-file-btn {
-    background: #5146E5;
-    color: #FFFFFF;
-    border-color: #5146E5;
+.my-files-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
 }
 
-.upload-file-btn:hover {
-    background: #4035CC;
+.my-files-nav a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 11px;
+    border-radius: 8px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 14px;
+    transition: 0.2s ease;
 }
 
-.upload-file-btn input {
-    display: none;
+.my-files-nav a span {
+    font-size: 17px;
 }
 
-/* ==============================
-   BREADCRUMB
-================================ */
+.my-files-nav a:hover {
+    background: #253247;
+    color: #fff;
+}
 
-.my-files-breadcrumb {
+.my-files-nav a.active {
+    background: #5146e5;
+    color: #fff;
+}
+
+.my-files-sidebar-footer {
+    margin-top: auto;
+    padding: 18px 10px 5px;
+    border-top: 1px solid #334155;
+    color: #9ca3af;
+}
+
+.my-files-sidebar-footer p {
+    margin: 0 0 6px;
+    font-size: 12px;
+}
+
+.my-files-sidebar-footer small {
+    font-size: 11px;
+}
+
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
+.my-files-main {
+    flex: 1;
+    min-width: 0;
+    padding: 0 30px 40px;
+}
+
+/* =========================================
+   TOP BAR
+========================================= */
+
+.my-files-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 72px;
+    margin: 0 -30px 30px;
+    padding: 12px 30px;
+    background: #fff;
+    border-bottom: 1px solid #e8eaed;
+}
+
+.my-files-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 390px;
+    max-width: 55%;
+    padding: 10px 13px;
+    border: 1px solid #dadce0;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.my-files-search span {
+    color: #70757a;
+    font-size: 21px;
+}
+
+.my-files-search input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #202124;
+    font-size: 14px;
+}
+
+.my-files-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #3c4043;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.my-files-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #5146e5;
+    color: #fff;
+    font-weight: 700;
+}
+
+.my-files-account a {
+    color: #5f6368;
+    text-decoration: none;
+}
+
+.my-files-account a:hover {
+    color: #5146e5;
+}
+
+/* =========================================
+   PAGE HEADING AND BUTTONS
+========================================= */
+
+.my-files-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.my-files-heading h1 {
+    margin: 0 0 7px;
+    color: #202124;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.my-files-heading p {
+    margin: 0;
+    color: #70757a;
+    font-size: 14px;
+}
+
+.my-files-heading-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 20px;
-    color: #777D90;
-    font-size: 15px;
-    overflow-wrap: anywhere;
+}
+
+.my-files-sort,
+.my-files-create-btn,
+.my-files-upload-btn {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid #dadce0;
+    border-radius: 8px;
+    background: #fff;
+    color: #3c4043;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+    white-space: nowrap;
+}
+
+.my-files-sort {
+    outline: none;
+}
+
+.my-files-create-btn:hover {
+    background: #f8f7ff;
+    border-color: #5146e5;
+    color: #5146e5;
+}
+
+.my-files-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #5146e5;
+    border-color: #5146e5;
+    color: #fff;
+    font-weight: 600;
+}
+
+.my-files-upload-btn:hover {
+    background: #4035cc;
+}
+
+.my-files-upload-btn input {
+    display: none;
+}
+
+/* =========================================
+   BREADCRUMB
+========================================= */
+
+.my-files-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 17px;
+    color: #70757a;
+    font-size: 13px;
 }
 
 .my-files-breadcrumb button {
+    padding: 0;
     border: none;
     background: transparent;
-    color: #5146E5;
-    cursor: pointer;
+    color: #5146e5;
+    font-size: 13px;
     font-weight: 600;
-    font-size: 15px;
-    padding: 4px 0;
+    cursor: pointer;
 }
 
 .my-files-breadcrumb button:hover {
@@ -145,290 +286,349 @@
 }
 
 .my-files-breadcrumb strong {
-    color: #30354D;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    color: #3c4043;
 }
 
-.back-folder-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 20px;
-    padding: 8px 12px;
+.my-files-back-folder {
+    margin: 0 0 16px;
+    padding: 7px 11px;
     border: none;
     border-radius: 6px;
     background: transparent;
-    color: #5146E5;
+    color: #5146e5;
+    font-size: 13px;
     cursor: pointer;
+}
+
+.my-files-back-folder:hover {
+    background: #eeedff;
+}
+
+/* =========================================
+   SECTION HEADINGS
+========================================= */
+
+.my-files-folder-section,
+.my-files-table-section {
+    width: 100%;
+    margin-bottom: 22px;
+}
+
+.my-files-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.my-files-section-heading h2 {
+    margin: 0;
+    color: #202124;
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.my-files-section-heading > span {
+    color: #80868b;
+    font-size: 12px;
+}
+
+/* =========================================
+   FOLDER CARDS
+========================================= */
+
+.my-files-folder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 14px;
+}
+
+.my-files-folder-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 105px;
+    padding: 16px;
+    border: 1px solid #e8eaed;
+    border-radius: 11px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.my-files-folder-card:hover {
+    border-color: #c7c3ff;
+    box-shadow: 0 2px 9px rgba(60, 64, 67, 0.12);
+    transform: translateY(-1px);
+}
+
+.my-files-folder-icon {
+    margin-bottom: 8px;
+    font-size: 23px;
+}
+
+.my-files-folder-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    color: #202124;
     font-size: 14px;
     font-weight: 600;
 }
 
-.back-folder-btn:hover {
-    background: #F0EFFF;
+.my-files-folder-type {
+    margin-top: 4px;
+    color: #70757a;
+    font-size: 12px;
 }
 
-/* ==============================
-   FOLDER AND FILE SECTIONS
-================================ */
+/* =========================================
+   FILE TABLE
+========================================= */
 
-.files-section {
+.my-files-table-section {
+    overflow: hidden;
+    border: 1px solid #e8eaed;
+    border-radius: 11px;
+    background: #fff;
+}
+
+.my-files-table-section .my-files-section-heading {
+    margin: 0;
+    padding: 17px 18px;
+    border-bottom: 1px solid #e8eaed;
+}
+
+.my-files-table-wrapper {
     width: 100%;
-    min-width: 0;
-    background: #FFFFFF;
-    padding: 24px;
-    border-radius: 12px;
-    margin-bottom: 25px;
-    box-shadow: 0 3px 15px rgba(30, 35, 60, 0.04);
-    box-sizing: border-box;
-}
-
-.files-section h2 {
-    font-size: 20px;
-    color: #20243A;
-    margin: 0 0 20px;
-}
-
-/* ==============================
-   FOLDER GRID
-================================ */
-
-.files-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 15px;
-}
-
-.folder-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    min-width: 0;
-    padding: 18px;
-    border: 1px solid #E3E5ED;
-    border-radius: 10px;
-    background: #FAFAFC;
-    color: #30354D;
-    cursor: pointer;
-    text-align: left;
-    transition: 0.2s ease;
-    overflow-wrap: anywhere;
-}
-
-.folder-card:hover {
-    border-color: #5146E5;
-    background: #F5F4FF;
-    transform: translateY(-2px);
-}
-
-.folder-icon {
-    font-size: 30px;
-}
-
-.folder-open {
-    color: #5146E5;
-    font-size: 13px;
-}
-
-/* ==============================
-   FILE TABLE - DESKTOP
-================================ */
-
-.files-table-wrapper {
-    width: 100%;
-    max-width: 100%;
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
 }
 
-.files-table {
+.my-files-table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
 }
 
-.files-table th,
-.files-table td {
-    padding: 15px 12px;
-    border-bottom: 1px solid #ECEEF3;
+.my-files-table th {
+    padding: 13px 17px;
+    border-bottom: 1px solid #e8eaed;
+    color: #5f6368;
+    font-size: 12px;
+    font-weight: 600;
     white-space: nowrap;
 }
 
-.files-table th {
-    color: #777D90;
+.my-files-table td {
+    padding: 11px 17px;
+    border-bottom: 1px solid #f0f1f2;
+    color: #5f6368;
     font-size: 13px;
-    font-weight: 600;
+    white-space: nowrap;
 }
 
-.files-table td {
-    color: #30354D;
-    font-size: 14px;
+.my-files-table tbody tr:last-child td {
+    border-bottom: none;
 }
 
-.files-table tbody tr:hover {
-    background: #FAFAFC;
+.my-files-table tbody tr:hover {
+    background: #fafafa;
 }
 
-.file-actions {
+.my-files-name-cell {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    max-width: 280px;
+    color: #202124 !important;
+    font-weight: 500;
 }
 
-.file-actions button {
-    border: none;
-    background: #F0EFFF;
-    color: #5146E5;
-    padding: 7px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
+.my-files-name-cell > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.my-files-document-icon {
+    font-size: 18px;
+}
+
+/* =========================================
+   FILE ACTION BUTTONS
+========================================= */
+
+.my-files-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.my-files-row-actions button {
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid #dadce0;
+    border-radius: 7px;
+    background: #fff;
+    color: #3c4043;
+    font-size: 12px;
     font-weight: 500;
+    cursor: pointer;
     transition: 0.2s ease;
 }
 
-.file-actions button:hover {
-    opacity: 0.8;
+.my-files-row-actions button:hover {
+    background: #f8f9fa;
+    border-color: #bfc3c7;
 }
 
-.file-actions .delete-file-btn {
-    background: #FFF0F0;
-    color: #D63D3D;
+.my-files-row-actions .my-files-share-btn {
+    color: #5146e5;
+    border-color: #d8d5ff;
 }
 
-/* ==============================
-   STATUS MESSAGES
-================================ */
-
-.files-empty,
-.files-loading {
-    color: #85899A;
-    padding: 12px 0;
-    margin: 0;
+.my-files-row-actions .my-files-share-btn:hover {
+    background: #f5f4ff;
+    border-color: #5146e5;
 }
+
+.my-files-row-actions .my-files-delete-btn {
+    border-color: transparent;
+    color: #c5221f;
+}
+
+.my-files-row-actions .my-files-delete-btn:hover {
+    background: #fce8e6;
+}
+
+/* =========================================
+   EMPTY AND LOADING STATES
+========================================= */
+
+.my-files-empty,
+.my-files-loading {
+    padding: 18px;
+    color: #80868b;
+    font-size: 13px;
+}
+
+.my-files-empty-table {
+    padding: 45px 15px;
+    text-align: center;
+    color: #80868b;
+}
+
+.my-files-empty-table span {
+    font-size: 35px;
+}
+
+.my-files-empty-table p {
+    margin: 10px 0 0;
+    font-size: 14px;
+}
+
+/* =========================================
+   SUCCESS AND ERROR MESSAGES
+========================================= */
 
 .files-success {
-    color: #16834A;
-    background: #E9F8EF;
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    font-size: 14px;
+    margin: 0 0 16px;
+    padding: 11px 14px;
+    border-radius: 7px;
+    background: #e6f4ea;
+    color: #137333;
+    font-size: 13px;
     overflow-wrap: anywhere;
 }
 
 .files-error {
-    color: #C62828;
-    background: #FFF0F0;
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    font-size: 14px;
+    margin: 0 0 16px;
+    padding: 11px 14px;
+    border-radius: 7px;
+    background: #fce8e6;
+    color: #c5221f;
+    font-size: 13px;
     overflow-wrap: anywhere;
 }
 
-/* ==============================
-   CREATE FOLDER MODAL
-================================ */
+/* =========================================
+   MODALS
+========================================= */
 
 .folder-modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(20, 24, 45, 0.55);
+    z-index: 1000;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    z-index: 1000;
-    box-sizing: border-box;
+    padding: 18px;
+    background: rgba(20, 24, 35, 0.55);
 }
 
 .folder-modal {
     width: 100%;
     max-width: 420px;
-    background: #FFFFFF;
-    padding: 28px;
-    border-radius: 14px;
-    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+    padding: 25px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
     box-sizing: border-box;
-    animation: folderModalOpen 0.2s ease;
-}
-
-@keyframes folderModalOpen {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 .folder-modal h2 {
-    color: #20243A;
-    font-size: 22px;
-    margin: 0 0 22px;
+    margin: 0 0 20px;
+    color: #202124;
+    font-size: 21px;
 }
 
 .folder-modal input {
     display: block;
     width: 100%;
-    box-sizing: border-box;
-    padding: 13px;
-    border: 1px solid #DADCE5;
-    border-radius: 8px;
+    margin-bottom: 18px;
+    padding: 11px 12px;
+    border: 1px solid #dadce0;
+    border-radius: 7px;
     outline: none;
-    margin-bottom: 20px;
-    font-size: 15px;
-    color: #30354D;
-    background: #FFFFFF;
+    color: #202124;
+    font-size: 14px;
+    box-sizing: border-box;
 }
 
 .folder-modal input:focus {
-    border-color: #5146E5;
-    box-shadow: 0 0 0 3px rgba(81, 70, 229, 0.1);
+    border-color: #5146e5;
+    box-shadow: 0 0 0 2px rgba(81, 70, 229, 0.1);
 }
 
 .folder-modal-actions {
     display: flex;
     justify-content: flex-end;
-    align-items: center;
-    gap: 10px;
-    margin-top: 8px;
+    gap: 9px;
+    margin-top: 20px;
 }
 
 .folder-modal-actions button {
-    min-width: 85px;
-    padding: 11px 16px;
-    border-radius: 8px;
-    cursor: pointer;
+    min-height: 36px;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
     font-weight: 600;
-    font-size: 14px;
-    transition: 0.2s ease;
+    cursor: pointer;
 }
 
 .folder-cancel-btn {
-    background: #F0F0F5;
-    border: none;
-    color: #444;
-}
-
-.folder-cancel-btn:hover {
-    background: #E5E5ED;
+    background: #f1f3f4;
+    color: #3c4043;
 }
 
 .folder-create-btn {
-    background: #5146E5;
-    border: none;
-    color: #FFFFFF;
+    background: #5146e5;
+    color: #fff;
 }
 
 .folder-create-btn:hover {
-    background: #4035CC;
+    background: #4035cc;
 }
 
 .folder-modal-actions button:disabled {
@@ -436,236 +636,27 @@
     cursor: not-allowed;
 }
 
-/* ==============================
-   TABLET RESPONSIVENESS
-================================ */
-
-@media (max-width: 900px) {
-
-    .my-files-page {
-        padding: 25px;
-    }
-
-    .my-files-header {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 18px;
-    }
-
-    .my-files-actions {
-        width: 100%;
-    }
-
-    .create-folder-btn,
-    .upload-file-btn {
-        flex: 1;
-    }
-}
-
-/* ==============================
-   MOBILE RESPONSIVENESS
-================================ */
-
-@media (max-width: 600px) {
-
-    .my-files-page {
-        padding: 20px 16px;
-    }
-
-    .my-files-back {
-        width: 44px;
-        height: 44px;
-        margin-bottom: 14px;
-    }
-
-    .my-files-header {
-        gap: 16px;
-        margin-bottom: 24px;
-    }
-
-    .my-files-header h1 {
-        font-size: 25px;
-    }
-
-    .my-files-header p {
-        font-size: 14px;
-    }
-
-    .my-files-actions {
-        display: flex;
-        width: 100%;
-        gap: 10px;
-    }
-
-    .create-folder-btn,
-    .upload-file-btn {
-        flex: 1;
-        min-width: 0;
-        min-height: 46px;
-        padding: 10px 6px;
-        font-size: 13px;
-        white-space: normal;
-        text-align: center;
-    }
-
-    .my-files-breadcrumb {
-        gap: 8px;
-        font-size: 14px;
-    }
-
-    .files-section {
-        padding: 17px;
-        margin-bottom: 18px;
-        border-radius: 11px;
-    }
-
-    .files-section h2 {
-        font-size: 18px;
-        margin-bottom: 16px;
-    }
-
-    .files-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .folder-card {
-        padding: 15px;
-        flex-direction: row;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-
-    .folder-card span:nth-child(2) {
-        flex: 1;
-        overflow-wrap: anywhere;
-    }
-
-    .folder-open {
-        margin-left: auto;
-    }
-
-    /* Turn table rows into mobile file cards */
-
-    .files-table-wrapper {
-        overflow: visible;
-    }
-
-    .files-table,
-    .files-table tbody {
-        display: block;
-        width: 100%;
-    }
-
-    .files-table thead {
-        display: none;
-    }
-
-    .files-table tbody tr {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0;
-        width: 100%;
-        padding: 10px 0;
-        border-bottom: 1px solid #ECEEF3;
-        box-sizing: border-box;
-    }
-
-    .files-table tbody tr:hover {
-        background: transparent;
-    }
-
-    .files-table td {
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        padding: 10px 5px;
-        border: none;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        font-size: 13px;
-        box-sizing: border-box;
-    }
-
-    /* File name */
-
-    .files-table td:nth-child(1) {
-        grid-column: 1 / -1;
-        font-weight: 600;
-        font-size: 14px;
-        color: #30354D;
-    }
-
-    /* Size */
-
-    .files-table td:nth-child(2)::before {
-        content: "Size: ";
-        color: #85899A;
-        font-weight: 600;
-        margin-right: 4px;
-    }
-
-    /* Created date */
-
-    .files-table td:nth-child(3) {
-        grid-column: 1 / -1;
-        color: #777D90;
-        font-size: 12px;
-    }
-
-    .files-table td:nth-child(3)::before {
-        content: "Created: ";
-        font-weight: 600;
-        margin-right: 4px;
-    }
-
-    /* File action buttons */
-
-    .files-table td:nth-child(4) {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 7px;
-        padding-top: 8px;
-    }
-
-    .file-actions button {
-        flex: 1;
-        min-width: 0;
-        padding: 9px 6px;
-        font-size: 12px;
-    }
-
-    .folder-modal {
-        padding: 22px;
-        border-radius: 16px;
-    }
-
-    .folder-modal h2 {
-        font-size: 20px;
-    }
-}
-
-/* =================================
-   SHARE FILE MODAL
-================================= */
+/* =========================================
+   SHARE MODAL
+========================================= */
 
 .share-modal {
-    width: 100%;
-    max-width: 480px;
+    max-width: 470px;
 }
 
 .share-file-name {
-    margin: 12px 0 22px;
+    margin: 0 0 18px;
     color: #64748b;
+    font-size: 13px;
     overflow-wrap: anywhere;
 }
 
 .share-input-label {
     display: block;
-    margin: 16px 0 8px;
-    font-weight: 600;
+    margin: 15px 0 7px;
     color: #334155;
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .share-search-row {
@@ -676,17 +667,19 @@
 .share-search-row input {
     flex: 1;
     min-width: 0;
+    margin: 0;
 }
 
 .share-search-btn,
 .share-file-btn {
-    padding: 9px 14px;
+    padding: 9px 13px;
     border: none;
-    border-radius: 6px;
-    background: #2563eb;
-    color: white;
-    cursor: pointer;
+    border-radius: 7px;
+    background: #5146e5;
+    color: #fff;
+    font-size: 12px;
     font-weight: 600;
+    cursor: pointer;
 }
 
 .share-search-btn:disabled {
@@ -697,16 +690,16 @@
 .share-recipient-card {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding: 14px;
+    gap: 11px;
+    margin-top: 14px;
+    padding: 12px;
     border: 1px solid #bbf7d0;
     border-radius: 8px;
     background: #f0fdf4;
 }
 
 .share-recipient-icon {
-    font-size: 25px;
+    font-size: 22px;
 }
 
 .share-recipient-card div {
@@ -716,39 +709,194 @@
 
 .share-recipient-card strong {
     color: #166534;
+    font-size: 13px;
 }
 
 .share-recipient-card p {
     margin: 4px 0 0;
     color: #64748b;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
 .share-verified {
     color: #15803d;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
 }
 
 .share-permission-select {
     width: 100%;
-    padding: 11px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    background: white;
+    padding: 10px;
+    border: 1px solid #dadce0;
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
 }
 
 .share-permission-info {
     margin-top: 8px;
     color: #64748b;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.share-file-btn {
-    background: #2563eb;
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1000px) {
+    .my-files-sidebar {
+        width: 190px;
+        min-width: 190px;
+    }
+
+    .my-files-main {
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .my-files-topbar {
+        margin-right: -20px;
+        margin-left: -20px;
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    .my-files-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
 }
 
-@media (max-width: 480px) {
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+    .my-files-layout {
+        flex-direction: column;
+    }
+
+    .my-files-sidebar {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        padding: 15px;
+    }
+
+    .my-files-logo {
+        padding: 0 5px 14px;
+        font-size: 18px;
+    }
+
+    .my-files-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .my-files-nav a {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 9px 7px;
+        font-size: 12px;
+    }
+
+    .my-files-sidebar-footer {
+        display: none;
+    }
+
+    .my-files-main {
+        width: 100%;
+        padding: 0 15px 25px;
+    }
+
+    .my-files-topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 0 -15px 22px;
+        padding: 12px 15px;
+    }
+
+    .my-files-search {
+        width: 100%;
+        max-width: 100%;
+        order: 2;
+    }
+
+    .my-files-account {
+        margin-left: auto;
+    }
+
+    .my-files-heading {
+        gap: 15px;
+    }
+
+    .my-files-heading h1 {
+        font-size: 23px;
+    }
+
+    .my-files-heading-actions {
+        width: 100%;
+        gap: 7px;
+    }
+
+    .my-files-sort,
+    .my-files-create-btn,
+    .my-files-upload-btn {
+        flex: 1;
+        min-width: 0;
+        padding: 9px 7px;
+        font-size: 11px;
+        text-align: center;
+    }
+
+    .my-files-folder-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .my-files-folder-card {
+        min-height: 95px;
+        padding: 12px;
+    }
+
+    .my-files-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .my-files-table {
+        min-width: 650px;
+    }
+}
+
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 420px) {
+    .my-files-nav a {
+        flex-direction: column;
+        gap: 4px;
+        font-size: 10px;
+    }
+
+    .my-files-folder-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .my-files-account {
+        font-size: 11px;
+        gap: 6px;
+    }
+
+    .my-files-avatar {
+        width: 30px;
+        height: 30px;
+    }
+
     .share-search-row {
         flex-direction: column;
     }
@@ -757,77 +905,7 @@
         width: 100%;
     }
 
-    .share-recipient-card {
-        flex-wrap: wrap;
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* ==============================
-   SMALL MOBILE SCREENS
-================================ */
-
-@media (max-width: 380px) {
-
-    .my-files-page {
-        padding: 16px 12px;
-    }
-
-    .my-files-header h1 {
-        font-size: 23px;
-    }
-
-    .my-files-header p {
-        font-size: 13px;
-    }
-
-    .create-folder-btn,
-    .upload-file-btn {
-        font-size: 12px;
-        padding: 9px 4px;
-    }
-
-    .files-section {
-        padding: 14px;
-    }
-
-    .files-section h2 {
-        font-size: 17px;
-    }
-
     .folder-modal {
-        padding: 18px;
-    }
-
-    .files-table td {
-        font-size: 12px;
-    }
-
-    .file-actions button {
-        font-size: 11px;
+        padding: 20px;
     }
 }

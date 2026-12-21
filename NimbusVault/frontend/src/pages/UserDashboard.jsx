@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import apiRequest from '../services/api';
+import '../DashboardLayout.css';
 import './UserDashboard.css';
 
 function UserDashboard() {
@@ -18,7 +19,7 @@ function UserDashboard() {
                 const data = await apiRequest('/files/storage');
                 setStorage(data);
             } catch (error) {
-                setError(error.message);
+                setError(error.message || 'Unable to load storage information.');
             } finally {
                 setIsLoading(false);
             }
@@ -33,6 +34,7 @@ function UserDashboard() {
         }
 
         const units = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+
         const index = Math.min(
             Math.floor(Math.log(bytes) / Math.log(1024)),
             units.length - 1
@@ -47,90 +49,189 @@ function UserDashboard() {
     );
 
     return (
-        <div className="user-dashboard">
+        <div className="nv-layout user-dashboard">
 
-            <aside className="dashboard-sidebar">
-                <div className="dashboard-logo">
-                    <span className="logo-icon">☁</span>
+            {/* COMMON SIDEBAR */}
+            <aside className="nv-sidebar">
+
+                <Link to="/user/dashboard" className="nv-logo">
+                    <span className="nv-logo-icon">☁</span>
                     <span>NimbusVault</span>
-                </div>
+                </Link>
 
-                <nav className="dashboard-nav">
-                    <Link to="/user/dashboard" className="nav-item active">
-                        <span>▦</span> Dashboard
-                    </Link>
+                <nav className="nv-nav">
 
-                    <Link to="/user/files" className="nav-item">
-                        <span>📁</span> My Files
-                    </Link>
-                    <Link to="/user/shared-with-me" className="nav-item">
-    <span>🤝</span> Shared With Me
-</Link>
+                    <p className="nv-nav-label">WORKSPACE</p>
+
+                    <NavLink
+                        to="/user/dashboard"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
+                    >
+                        <span className="nv-nav-icon">▦</span>
+                        <span>Dashboard</span>
+                    </NavLink>
+
+                    <NavLink
+                        to="/user/files"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
+                    >
+                        <span className="nv-nav-icon">📁</span>
+                        <span>My Files</span>
+                    </NavLink>
+
+                    <NavLink
+                        to="/user/shared-with-me"
+                        className={({ isActive }) =>
+                            isActive ? 'nv-nav-link active' : 'nv-nav-link'
+                        }
+                    >
+                        <span className="nv-nav-icon">🤝</span>
+                        <span>Shared With Me</span>
+                    </NavLink>
+
                 </nav>
 
-                <div className="sidebar-footer">
+                {/* STORAGE INFORMATION */}
+                <div className="nv-sidebar-extra">
+
+                    <div className="sidebar-storage">
+
+                        <div className="sidebar-storage-heading">
+                            <span>Storage</span>
+                            <span>{usage.toFixed(1)}%</span>
+                        </div>
+
+                        <div className="sidebar-storage-track">
+                            <div
+                                className="sidebar-storage-fill"
+                                style={{ width: `${usage}%` }}
+                            />
+                        </div>
+
+                        {storage && (
+                            <p>
+                                {formatStorage(storage.storageUsed)} of{' '}
+                                {formatStorage(storage.storageLimit)} used
+                            </p>
+                        )}
+
+                    </div>
+
+                </div>
+
+                {/* SIDEBAR FOOTER */}
+                <div className="nv-sidebar-footer">
                     <p>Secure Cloud Storage</p>
                     <small>© 2026 NimbusVault</small>
                 </div>
+
             </aside>
 
-            <main className="dashboard-main">
+            {/* COMMON MAIN CONTENT */}
+            <main className="nv-main">
 
-                <header className="dashboard-topbar">
-                    <div>
+                {/* COMMON TOPBAR */}
+                <header className="nv-topbar">
+
+                    <div className="nv-topbar-heading">
                         <h2>Dashboard</h2>
                         <p>Manage your cloud storage</p>
                     </div>
 
-                    <Link to="/user/files" className="topbar-button">
-                        + Upload Files
+                    <Link
+                        to="/user/files"
+                        className="nv-topbar-action"
+                    >
+                        <span>↑</span>
+                        Upload Files
                     </Link>
+
                 </header>
 
-                <section className="dashboard-welcome">
-                    <div>
-                        <h1>Welcome to NimbusVault 👋</h1>
-                        <p>
-                            Your files, securely stored.
-                            Access them anytime, anywhere.
-                        </p>
-                    </div>
+                {/* DASHBOARD CONTENT */}
+                <div className="nv-page-content dashboard-body">
 
-                    <div className="welcome-icon">☁️</div>
-                </section>
+                    {/* WELCOME BANNER */}
+                    <section className="dashboard-welcome">
 
-                <section className="dashboard-content">
+                        <div className="welcome-content">
 
-                    <div className="section-heading">
-                        <h2>Storage Overview</h2>
-                        <p>Monitor your cloud storage usage</p>
-                    </div>
+                            <span className="welcome-label">
+                                YOUR PERSONAL CLOUD STORAGE
+                            </span>
 
-                    {isLoading && (
-                        <div className="dashboard-message">
-                            Loading storage information...
+                            <h1>Welcome to NimbusVault 👋</h1>
+
+                            <p>
+                                Your files, securely stored.
+                                Access them anytime, anywhere.
+                            </p>
+
+                            <Link
+                                to="/user/files"
+                                className="welcome-button"
+                            >
+                                Explore My Files
+                                <span>→</span>
+                            </Link>
+
                         </div>
-                    )}
 
-                    {error && (
-                        <div className="dashboard-error" role="alert">
-                            {error}
+                        <div className="welcome-icon">
+                            ☁
                         </div>
-                    )}
 
-                    {storage && !isLoading && (
-                        <>
+                    </section>
+
+                    {/* STORAGE OVERVIEW */}
+                    <section className="dashboard-content">
+
+                        <div className="section-heading">
+                            <div>
+                                <h2>Storage Overview</h2>
+                                <p>Monitor your cloud storage usage</p>
+                            </div>
+                        </div>
+
+                        {isLoading && (
+                            <div className="dashboard-message">
+                                Loading storage information...
+                            </div>
+                        )}
+
+                        {error && (
+                            <div className="dashboard-error" role="alert">
+                                {error}
+                            </div>
+                        )}
+
+                        {storage && !isLoading && (
                             <div className="storage-card">
 
                                 <div className="storage-card-header">
-                                    <div>
-                                        <span className="storage-icon">☁️</span>
-                                        <h3>Cloud Storage</h3>
+
+                                    <div className="storage-title">
+
+                                        <span className="storage-icon">
+                                            ☁
+                                        </span>
+
+                                        <div>
+                                            <h3>Cloud Storage</h3>
+                                            <p>Your storage usage</p>
+                                        </div>
+
                                     </div>
 
                                     <span className="storage-badge">
+                                        <span className="active-dot" />
                                         Active
                                     </span>
+
                                 </div>
 
                                 <div className="storage-percentage">
@@ -141,7 +242,14 @@ function UserDashboard() {
                                     of your storage space is currently used
                                 </p>
 
-                                <div className="storage-progress">
+                                <div
+                                    className="storage-progress"
+                                    role="progressbar"
+                                    aria-label="Storage usage"
+                                    aria-valuenow={usage}
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                >
                                     <div
                                         className="storage-progress-fill"
                                         style={{ width: `${usage}%` }}
@@ -149,53 +257,111 @@ function UserDashboard() {
                                 </div>
 
                                 <div className="storage-details">
-                                    <div>
-                                        <span className="detail-dot used-dot" />
-                                        <p>Used</p>
+
+                                    <div className="storage-detail-item">
+
+                                        <div className="detail-label">
+                                            <span className="detail-dot used-dot" />
+                                            <p>Used</p>
+                                        </div>
+
                                         <strong>
                                             {formatStorage(storage.storageUsed)}
                                         </strong>
+
                                     </div>
 
-                                    <div>
-                                        <span className="detail-dot total-dot" />
-                                        <p>Total Storage</p>
+                                    <div className="storage-detail-item">
+
+                                        <div className="detail-label">
+                                            <span className="detail-dot total-dot" />
+                                            <p>Total Storage</p>
+                                        </div>
+
                                         <strong>
                                             {formatStorage(storage.storageLimit)}
                                         </strong>
+
                                     </div>
 
-                                    <div>
-                                        <span className="detail-dot remaining-dot" />
-                                        <p>Available</p>
+                                    <div className="storage-detail-item">
+
+                                        <div className="detail-label">
+                                            <span className="detail-dot remaining-dot" />
+                                            <p>Available</p>
+                                        </div>
+
                                         <strong>
                                             {formatStorage(storage.remainingStorage)}
                                         </strong>
-                                    </div>
-                                </div>
-                            </div>
 
-                            <div className="dashboard-quick-actions">
-                                <div>
-                                    <h2>Quick Access</h2>
-                                    <p>Manage your documents and folders</p>
+                                    </div>
+
                                 </div>
 
-                                <Link to="/user/files" className="quick-action-card">
-                                    <span className="quick-action-icon">📁</span>
-                                    <div>
-                                        <h3>My Files</h3>
-                                        <p>View and manage your files</p>
-                                    </div>
-                                    <span className="quick-arrow">→</span>
-                                </Link>
                             </div>
-                        </>
-                    )}
+                        )}
 
-                </section>
+                    </section>
+
+                    {/* QUICK ACCESS */}
+                    <section className="dashboard-quick-actions">
+
+                        <div className="section-heading">
+                            <div>
+                                <h2>Quick Access</h2>
+                                <p>
+                                    Quickly access your files and shared documents
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="quick-access-grid">
+
+                            <Link
+                                to="/user/files"
+                                className="quick-action-card"
+                            >
+                                <span className="quick-action-icon files-icon">
+                                    📁
+                                </span>
+
+                                <div className="quick-action-info">
+                                    <h3>My Files</h3>
+                                    <p>
+                                        View and manage your files and folders
+                                    </p>
+                                </div>
+
+                                <span className="quick-arrow">→</span>
+                            </Link>
+
+                            <Link
+                                to="/user/shared-with-me"
+                                className="quick-action-card"
+                            >
+                                <span className="quick-action-icon shared-icon">
+                                    🤝
+                                </span>
+
+                                <div className="quick-action-info">
+                                    <h3>Shared With Me</h3>
+                                    <p>
+                                        Access files shared by other users
+                                    </p>
+                                </div>
+
+                                <span className="quick-arrow">→</span>
+                            </Link>
+
+                        </div>
+
+                    </section>
+
+                </div>
 
             </main>
+
         </div>
     );
 }

@@ -2,6 +2,7 @@
 package com.mathan.nimbusvault.service;
 
 import java.io.InputStream;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -82,7 +83,7 @@ public class FileShareService {
                         + " with " + receiver.getEmail()
                         + " (Permission: " + request.getPermission() + ")");
 
-     // Send email notification to receiver
+        // Send email notification to receiver
         mailService.sendFileShareNotification(
                 receiver.getEmail(),
                 file.getUser().getName(),
@@ -90,15 +91,19 @@ public class FileShareService {
                 request.getPermission(),
                 savedShare.getId()
         );
+
         return mapToResponse(savedShare);
     }
 
-    // List files shared with the logged-in user
+    // List files shared with the logged-in user (NEWEST FIRST)
     @Transactional(readOnly = true)
     public List<FileShareResponse> getSharedWithMe(UUID userId) {
 
         return fileShareRepository.findBySharedWith_Id(userId)
                 .stream()
+                .sorted(Comparator.comparing(
+                        FileShare::getCreatedAt
+                ).reversed())
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -133,6 +138,7 @@ public class FileShareService {
     }
 
     // Download a shared file
+    // Only DOWNLOAD permission is allowed
     @Transactional
     public SharedFileDownload downloadSharedFile(
             UUID shareId,
@@ -172,6 +178,48 @@ public class FileShareService {
                 file.getSize());
     }
 
+    // View a shared file
+    // Both VIEW and DOWNLOAD permissions are allowed
+    @Transactional
+    public SharedFileDownload viewSharedFile(
+            UUID shareId,
+            UUID userId) {
+
+        FileShare share = fileShareRepository
+                .findByIdAndSharedWith_Id(shareId, userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Shared file not found"));
+
+        if (!"VIEW".equals(share.getPermission())
+                && !"DOWNLOAD".equals(share.getPermission())) {
+            throw new IllegalArgumentException(
+                    "You do not have view permission");
+        }
+
+        FileEntity file = share.getFile();
+
+        if (file.isDeleted()) {
+            throw new IllegalArgumentException(
+                    "This file is no longer available");
+        }
+
+        InputStream inputStream =
+                storageService.downloadFile(file.getObjectName());
+
+        // Record view activity for the recipient
+        activityLogService.logActivity(
+                share.getSharedWith(),
+                ActivityType.VIEW,
+                "Viewed shared file: " + file.getFileName());
+
+        return new SharedFileDownload(
+                inputStream,
+                file.getFileName(),
+                file.getContentType(),
+                file.getSize());
+    }
+
     // Convert entity into response DTO
     private FileShareResponse mapToResponse(FileShare share) {
 
@@ -187,44 +235,4 @@ public class FileShareService {
                 .createdAt(share.getCreatedAt())
                 .build();
     }
-
-    // View a shared file
-    @Transactional
-    public SharedFileDownload viewSharedFile(
-            UUID shareId,
-            UUID userId) {
-
-        FileShare share = fileShareRepository
-                .findByIdAndSharedWith_Id(shareId, userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Shared file not found"));
-
-        if (!"VIEW".equals(share.getPermission())) {
-            throw new IllegalArgumentException(
-                    "You do not have view permission");
-        }
-
-        FileEntity file = share.getFile();
-
-        if (file.isDeleted()) {
-            throw new IllegalArgumentException(
-                    "This file is no longer available");
-        }
-
-        InputStream inputStream =
-                storageService.downloadFile(file.getObjectName());
-
-        activityLogService.logActivity(
-                share.getSharedWith(),
-                ActivityType.VIEW,
-                "Viewed shared file: " + file.getFileName());
-
-        return new SharedFileDownload(
-                inputStream,
-                file.getFileName(),
-                file.getContentType(),
-                file.getSize());
-    }
-
 }
