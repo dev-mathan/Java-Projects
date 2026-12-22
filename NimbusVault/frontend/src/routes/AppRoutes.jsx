@@ -12,6 +12,7 @@ import MyFiles from '../pages/MyFiles';
 import SharedWithMe from '../pages/SharedWithMe';
 
 import ProtectedRoute from './ProtectedRoute';
+import Trash from '../pages/Trash';
 
 function AppRoutes() {
 
@@ -75,6 +76,15 @@ function AppRoutes() {
                     path="*"
                     element={<Navigate to="/login" replace />}
                 />
+                {/* USER TRASH */}
+<Route
+    path="/user/trash"
+    element={
+        <ProtectedRoute allowedRoles={['USER']}>
+            <Trash />
+        </ProtectedRoute>
+    }
+/>
                 <Route
     path="/user/shared-with-me"
     element={

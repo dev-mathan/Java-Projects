@@ -832,6 +832,105 @@
 }
 
 /* =========================================
+   DASHBOARD ACCOUNT - USER PROFILE
+========================================= */
+
+.dashboard-account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+}
+
+.dashboard-account-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dashboard-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 50%;
+    background: #5146e5;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.dashboard-account-name {
+    color: #20243a;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard-logout-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 37px;
+    padding: 8px 15px;
+    border: 1px solid #e5baba;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dashboard-logout-button:hover {
+    background: #fff1f1;
+    border-color: #dc2626;
+}
+
+/* =========================================
+   DASHBOARD ACCOUNT RESPONSIVE
+========================================= */
+
+@media (max-width: 700px) {
+    .dashboard-account {
+        gap: 8px;
+    }
+
+    .dashboard-account-info {
+        gap: 6px;
+    }
+
+    .dashboard-avatar {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        font-size: 13px;
+    }
+
+    .dashboard-account-name {
+        font-size: 11px;
+    }
+
+    .dashboard-logout-button {
+        min-height: 32px;
+        padding: 6px 9px;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .dashboard-account-name {
+        display: none;
+    }
+}
+
+
+/* =========================================
    SMALL MOBILE - SAME AS MY FILES
 ========================================= */
 

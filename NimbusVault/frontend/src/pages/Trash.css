@@ -1,0 +1,455 @@
+
+/* =========================================
+   NIMBUSVAULT - TRASH PAGE
+========================================= */
+
+.trash-layout {
+    min-height: 100vh;
+    width: 100%;
+    background: #f5f6f8;
+    color: #202124;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
+.trash-layout .nv-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.trash-layout .nv-page-content {
+    padding: 30px;
+}
+
+/* =========================================
+   TOPBAR SEARCH
+========================================= */
+
+.trash-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 380px;
+    max-width: 100%;
+    height: 42px;
+    padding: 0 15px;
+    background: #f1f3f4;
+    border: 1px solid #e3e6eb;
+    border-radius: 8px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.trash-search:focus-within {
+    border-color: #4285f4;
+    box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.1);
+}
+
+.trash-search > span {
+    color: #70757a;
+    font-size: 23px;
+    line-height: 1;
+}
+
+.trash-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #202124;
+    font-size: 14px;
+}
+
+.trash-search input::placeholder {
+    color: #80868b;
+}
+
+/* =========================================
+   PAGE HEADING
+========================================= */
+
+.trash-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.trash-heading h1 {
+    margin: 0 0 8px;
+    color: #202124;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.trash-heading p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   INFORMATION MESSAGE
+========================================= */
+
+.trash-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px 18px;
+    margin-bottom: 25px;
+    background: #eef5ff;
+    border: 1px solid #d8e8ff;
+    border-radius: 9px;
+}
+
+.trash-info > span {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.trash-info p {
+    margin: 0;
+    color: #355477;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   SUCCESS AND ERROR MESSAGES
+========================================= */
+
+.trash-success,
+.trash-error {
+    padding: 12px 16px;
+    margin: 0 0 20px;
+    border-radius: 7px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.trash-success {
+    color: #187443;
+    background: #e8f5ed;
+    border: 1px solid #c8e8d3;
+}
+
+.trash-error {
+    color: #b42318;
+    background: #fef0ef;
+    border: 1px solid #fecdca;
+}
+
+/* =========================================
+   DELETED FILES SECTION
+========================================= */
+
+.trash-table-section {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e7e9ed;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.trash-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 22px;
+    border-bottom: 1px solid #eceef1;
+}
+
+.trash-section-heading h2 {
+    margin: 0;
+    color: #202124;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.trash-section-heading > span {
+    padding: 5px 11px;
+    color: #5f6368;
+    background: #f1f3f4;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* =========================================
+   EMPTY AND LOADING STATE
+========================================= */
+
+.trash-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.trash-empty > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 65px;
+    height: 65px;
+    margin-bottom: 15px;
+    background: #f1f3f4;
+    border-radius: 50%;
+    font-size: 28px;
+}
+
+.trash-empty h3 {
+    margin: 0 0 8px;
+    color: #303134;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.trash-empty p {
+    margin: 0;
+    color: #80868b;
+    font-size: 13px;
+}
+
+/* =========================================
+   TABLE WRAPPER
+========================================= */
+
+.trash-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* =========================================
+   TRASH TABLE
+========================================= */
+
+.trash-table {
+    width: 100%;
+    min-width: 700px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.trash-table thead {
+    background: #f8f9fa;
+}
+
+.trash-table th {
+    padding: 15px 20px;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    border-bottom: 1px solid #e8eaed;
+}
+
+.trash-table td {
+    padding: 16px 20px;
+    color: #5f6368;
+    font-size: 13px;
+    border-bottom: 1px solid #f0f1f3;
+    vertical-align: middle;
+}
+
+.trash-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.trash-table tbody tr:hover {
+    background: #fafbfc;
+}
+
+.trash-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* =========================================
+   FILE NAME
+========================================= */
+
+.trash-file-name {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 200px;
+    color: #303134 !important;
+    font-weight: 600;
+}
+
+.trash-file-name > span:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    background: #f1f3f4;
+    border-radius: 7px;
+    font-size: 17px;
+}
+
+.trash-file-name > span:last-child {
+    overflow: hidden;
+    max-width: 230px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.trash-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+}
+
+.trash-actions button {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.trash-restore-btn {
+    color: #188038;
+    background: #ffffff;
+    border: 1px solid #b7dfc1;
+}
+
+.trash-restore-btn:hover:not(:disabled) {
+    background: #e8f5ed;
+    border-color: #188038;
+}
+
+.trash-delete-btn {
+    color: #d93025;
+    background: #ffffff;
+    border: 1px solid #f1c3bf;
+}
+
+.trash-delete-btn:hover:not(:disabled) {
+    background: #fce8e6;
+    border-color: #d93025;
+}
+
+.trash-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* =========================================
+   EMPTY TRASH BUTTON
+========================================= */
+
+.trash-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.trash-empty-btn {
+    padding: 11px 20px;
+    background: #dc3545;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.trash-empty-btn:hover:not(:disabled) {
+    background: #bb2533;
+    transform: translateY(-1px);
+}
+
+.trash-empty-btn:disabled {
+    background: #b8b8b8;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+    .trash-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .trash-empty-btn {
+        width: 100%;
+    }
+}
+
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 900px) {
+    .trash-layout .nv-page-content {
+        padding: 24px 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .trash-layout .nv-page-content {
+        padding: 20px 14px;
+    }
+
+    .trash-search {
+        width: 100%;
+    }
+
+    .trash-heading h1 {
+        font-size: 24px;
+    }
+
+    .trash-heading p {
+        font-size: 13px;
+    }
+
+    .trash-info {
+        padding: 12px;
+    }
+
+    .trash-section-heading {
+        padding: 16px;
+    }
+
+    .trash-table th,
+    .trash-table td {
+        padding: 13px 14px;
+    }
+
+    .trash-actions {
+        gap: 6px;
+    }
+
+    .trash-actions button {
+        padding: 7px 9px;
+        font-size: 11px;
+    }
+}

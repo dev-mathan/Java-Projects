@@ -58,6 +58,14 @@ function clearAuthentication() {
     localStorage.removeItem('user');
 }
 
+// Logout the current user.
+export function logout() {
+    clearAuthentication();
+
+    // Redirect to login page.
+    window.location.replace('/login');
+}
+
 // Redirect to login while preserving the current URL.
 function redirectToLogin() {
     const currentPath =

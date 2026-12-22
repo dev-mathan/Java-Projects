@@ -189,6 +189,7 @@ function SharedWithMe() {
 
                     <span className="nv-nav-label">MENU</span>
 
+                    {/* DASHBOARD */}
                     <NavLink
                         to="/user/dashboard"
                         className={({ isActive }) =>
@@ -199,6 +200,7 @@ function SharedWithMe() {
                         Dashboard
                     </NavLink>
 
+                    {/* MY FILES */}
                     <NavLink
                         to="/user/files"
                         className={({ isActive }) =>
@@ -209,6 +211,7 @@ function SharedWithMe() {
                         My Files
                     </NavLink>
 
+                    {/* SHARED WITH ME */}
                     <NavLink
                         to="/user/shared-with-me"
                         className={({ isActive }) =>
@@ -216,7 +219,18 @@ function SharedWithMe() {
                         }
                     >
                         <span className="nv-nav-icon">🤝</span>
-                        Shared With Me
+                        Shared Files
+                    </NavLink>
+
+                    {/* TRASH - SEPARATE BUTTON */}
+                    <NavLink
+                        to="/user/trash"
+                        className={({ isActive }) =>
+                            `nv-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
+                        <span className="nv-nav-icon">🗑️</span>
+                        Trash
                     </NavLink>
 
                 </nav>

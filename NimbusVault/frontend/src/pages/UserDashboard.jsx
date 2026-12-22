@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import apiRequest from '../services/api';
+import apiRequest, { logout } from '../services/api';
 import '../DashboardLayout.css';
 import './UserDashboard.css';
 
@@ -9,6 +9,23 @@ function UserDashboard() {
     const [storage, setStorage] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
+
+    // Get logged-in user details
+    const storedUser = (() => {
+        try {
+            return JSON.parse(localStorage.getItem('user') || '{}');
+        } catch {
+            return {};
+        }
+    })();
+
+    const displayName =
+        storedUser.name ||
+        storedUser.fullName ||
+        storedUser.username ||
+        'My Account';
+
+    const displayInitial = displayName.charAt(0).toUpperCase();
 
     useEffect(() => {
         async function fetchStorageUsage() {
@@ -19,7 +36,9 @@ function UserDashboard() {
                 const data = await apiRequest('/files/storage');
                 setStorage(data);
             } catch (error) {
-                setError(error.message || 'Unable to load storage information.');
+                setError(
+                    error.message || 'Unable to load storage information.'
+                );
             } finally {
                 setIsLoading(false);
             }
@@ -51,7 +70,9 @@ function UserDashboard() {
     return (
         <div className="nv-layout user-dashboard">
 
-            {/* COMMON SIDEBAR */}
+            
+
+            {/* SIDEBAR */}
             <aside className="nv-sidebar">
 
                 <Link to="/user/dashboard" className="nv-logo">
@@ -90,8 +111,18 @@ function UserDashboard() {
                         }
                     >
                         <span className="nv-nav-icon">🤝</span>
-                        <span>Shared With Me</span>
+                        <span>Shared Files</span>
                     </NavLink>
+                    {/* TRASH */}
+<NavLink
+    to="/user/trash"
+    className={({ isActive }) =>
+        `nv-nav-link ${isActive ? 'active' : ''}`
+    }
+>
+    <span className="nv-nav-icon">🗑️</span>
+    <span>Trash</span>
+</NavLink>
 
                 </nav>
 
@@ -131,10 +162,10 @@ function UserDashboard() {
 
             </aside>
 
-            {/* COMMON MAIN CONTENT */}
+            {/* MAIN CONTENT */}
             <main className="nv-main">
 
-                {/* COMMON TOPBAR */}
+                {/* TOPBAR */}
                 <header className="nv-topbar">
 
                     <div className="nv-topbar-heading">
@@ -142,13 +173,28 @@ function UserDashboard() {
                         <p>Manage your cloud storage</p>
                     </div>
 
-                    <Link
-                        to="/user/files"
-                        className="nv-topbar-action"
-                    >
-                        <span>↑</span>
-                        Upload Files
-                    </Link>
+                    {/* ACCOUNT DETAILS AND LOGOUT */}
+                    <div className="dashboard-account">
+
+                        <div className="dashboard-account-info">
+                            <span className="dashboard-avatar">
+                                {displayInitial}
+                            </span>
+
+                            <span className="dashboard-account-name">
+                                {displayName}
+                            </span>
+                        </div>
+
+                        <button
+                            type="button"
+                            className="dashboard-logout-button"
+                            onClick={logout}
+                        >
+                            Sign Out
+                        </button>
+
+                    </div>
 
                 </header>
 
@@ -215,7 +261,6 @@ function UserDashboard() {
                                 <div className="storage-card-header">
 
                                     <div className="storage-title">
-
                                         <span className="storage-icon">
                                             ☁
                                         </span>
@@ -224,7 +269,6 @@ function UserDashboard() {
                                             <h3>Cloud Storage</h3>
                                             <p>Your storage usage</p>
                                         </div>
-
                                     </div>
 
                                     <span className="storage-badge">
@@ -259,7 +303,6 @@ function UserDashboard() {
                                 <div className="storage-details">
 
                                     <div className="storage-detail-item">
-
                                         <div className="detail-label">
                                             <span className="detail-dot used-dot" />
                                             <p>Used</p>
@@ -268,11 +311,9 @@ function UserDashboard() {
                                         <strong>
                                             {formatStorage(storage.storageUsed)}
                                         </strong>
-
                                     </div>
 
                                     <div className="storage-detail-item">
-
                                         <div className="detail-label">
                                             <span className="detail-dot total-dot" />
                                             <p>Total Storage</p>
@@ -281,11 +322,9 @@ function UserDashboard() {
                                         <strong>
                                             {formatStorage(storage.storageLimit)}
                                         </strong>
-
                                     </div>
 
                                     <div className="storage-detail-item">
-
                                         <div className="detail-label">
                                             <span className="detail-dot remaining-dot" />
                                             <p>Available</p>
@@ -294,7 +333,6 @@ function UserDashboard() {
                                         <strong>
                                             {formatStorage(storage.remainingStorage)}
                                         </strong>
-
                                     </div>
 
                                 </div>

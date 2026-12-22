@@ -34,22 +34,6 @@ function MyFiles() {
     const [sharingFile, setSharingFile] = useState(false);
     const [shareError, setShareError] = useState('');
 
-    const storedUser = (() => {
-        try {
-            return JSON.parse(localStorage.getItem('user') || '{}');
-        } catch {
-            return {};
-        }
-    })();
-
-    const displayName =
-        storedUser.name ||
-        storedUser.fullName ||
-        storedUser.username ||
-        'My Account';
-
-    const displayInitial = displayName.charAt(0).toUpperCase();
-
     useEffect(() => {
         loadContents();
     }, [currentFolder]);
@@ -88,6 +72,7 @@ function MyFiles() {
         }
     }
 
+    // Filter folders
     const filteredFolders = useMemo(() => {
         return folders.filter(folder =>
             folder.folderName
@@ -96,6 +81,7 @@ function MyFiles() {
         );
     }, [folders, searchTerm]);
 
+    // Filter and sort files
     const filteredFiles = useMemo(() => {
         const result = files.filter(file =>
             file.fileName
@@ -117,6 +103,7 @@ function MyFiles() {
         });
     }, [files, searchTerm, sortOrder]);
 
+    // Create folder
     function openFolderModal() {
         setNewFolderName('');
         setError('');
@@ -165,6 +152,7 @@ function MyFiles() {
         }
     }
 
+    // Upload file
     async function uploadFile(event) {
         const selected = event.target.files[0];
 
@@ -197,6 +185,7 @@ function MyFiles() {
         }
     }
 
+    // Download file
     async function downloadFile(file) {
         try {
             const response = await apiRequest(`/files/${file.id}/download`);
@@ -218,6 +207,7 @@ function MyFiles() {
         }
     }
 
+    // Rename file
     async function renameFile(file) {
         const newFileName = window.prompt(
             'Enter the new file name:',
@@ -239,6 +229,7 @@ function MyFiles() {
         }
     }
 
+    // Delete file
     async function deleteFile(file) {
         const confirmed = window.confirm(
             `Move "${file.fileName}" to trash?`
@@ -258,6 +249,7 @@ function MyFiles() {
         }
     }
 
+    // Share file
     function openShareModal(file) {
         setSelectedFile(file);
         setShareEmail('');
@@ -344,6 +336,7 @@ function MyFiles() {
         }
     }
 
+    // Folder navigation
     function openFolder(folder) {
         setFolderHistory(previous => [...previous, currentFolder]);
         setCurrentFolder(folder);
@@ -372,6 +365,7 @@ function MyFiles() {
         setError('');
     }
 
+    // Format file size
     function formatSize(bytes) {
         if (!bytes) return '0 Bytes';
 
@@ -385,6 +379,7 @@ function MyFiles() {
         return `${(bytes / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
     }
 
+    // Format upload date
     function formatDate(date) {
         if (!date) return '-';
 
@@ -437,8 +432,19 @@ function MyFiles() {
                         }
                     >
                         <span className="nv-nav-icon">🤝</span>
-                        <span>Shared With Me</span>
+                        <span>Shared Files</span>
                     </NavLink>
+
+                    {/* TRASH */}
+<NavLink
+    to="/user/trash"
+    className={({ isActive }) =>
+        `nv-nav-link ${isActive ? 'active' : ''}`
+    }
+>
+    <span className="nv-nav-icon">🗑️</span>
+    <span>Trash</span>
+</NavLink>
 
                 </nav>
 
@@ -449,30 +455,22 @@ function MyFiles() {
 
             </aside>
 
-            {/* COMMON MAIN CONTENT */}
+            {/* MAIN CONTENT */}
             <main className="nv-main">
 
-                {/* COMMON TOPBAR */}
+                {/* TOPBAR - SEARCH ONLY */}
                 <header className="nv-topbar">
 
                     <div className="my-files-search">
                         <span>⌕</span>
+
                         <input
                             type="search"
                             placeholder="Search files and folders"
                             value={searchTerm}
                             onChange={event => setSearchTerm(event.target.value)}
                         />
-                    </div>
 
-                    <div className="my-files-account">
-                        <span className="my-files-avatar">
-                            {displayInitial}
-                        </span>
-
-                        <span>{displayName}</span>
-
-                        <Link to="/login">Sign out</Link>
                     </div>
 
                 </header>
@@ -502,6 +500,7 @@ function MyFiles() {
                             </select>
 
                             <button
+                                type="button"
                                 className="my-files-create-btn"
                                 onClick={openFolderModal}
                             >
@@ -524,7 +523,9 @@ function MyFiles() {
 
                     {/* BREADCRUMB */}
                     <div className="my-files-breadcrumb">
-                        <button onClick={goToRoot}>My Files</button>
+                        <button type="button" onClick={goToRoot}>
+                            My Files
+                        </button>
 
                         {currentFolder && (
                             <>
@@ -536,6 +537,7 @@ function MyFiles() {
 
                     {currentFolder && (
                         <button
+                            type="button"
                             className="my-files-back-folder"
                             onClick={goBack}
                         >
@@ -561,6 +563,7 @@ function MyFiles() {
                         </div>
                     ) : (
                         <>
+
                             {/* FOLDERS */}
                             <section className="my-files-folder-section">
 
@@ -578,6 +581,7 @@ function MyFiles() {
 
                                         {filteredFolders.map(folder => (
                                             <button
+                                                type="button"
                                                 className="my-files-folder-card"
                                                 key={folder.id}
                                                 onClick={() => openFolder(folder)}
@@ -636,6 +640,7 @@ function MyFiles() {
                                                             <span className="my-files-document-icon">
                                                                 📄
                                                             </span>
+
                                                             <span>{file.fileName}</span>
                                                         </td>
 
@@ -647,6 +652,7 @@ function MyFiles() {
                                                             <div className="my-files-row-actions">
 
                                                                 <button
+                                                                    type="button"
                                                                     className="my-files-download-btn"
                                                                     onClick={() => downloadFile(file)}
                                                                 >
@@ -654,6 +660,7 @@ function MyFiles() {
                                                                 </button>
 
                                                                 <button
+                                                                    type="button"
                                                                     className="my-files-share-btn"
                                                                     onClick={() => openShareModal(file)}
                                                                 >
@@ -661,6 +668,7 @@ function MyFiles() {
                                                                 </button>
 
                                                                 <button
+                                                                    type="button"
                                                                     className="my-files-rename-btn"
                                                                     onClick={() => renameFile(file)}
                                                                 >
@@ -668,6 +676,7 @@ function MyFiles() {
                                                                 </button>
 
                                                                 <button
+                                                                    type="button"
                                                                     className="my-files-delete-btn"
                                                                     onClick={() => deleteFile(file)}
                                                                 >
