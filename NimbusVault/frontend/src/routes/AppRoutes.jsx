@@ -10,15 +10,17 @@ import UserDashboard from '../pages/UserDashboard';
 import AdminDashboard from '../pages/AdminDashboard';
 import MyFiles from '../pages/MyFiles';
 import SharedWithMe from '../pages/SharedWithMe';
-
-import ProtectedRoute from './ProtectedRoute';
 import Trash from '../pages/Trash';
 
-function AppRoutes() {
+import AdminUsers from '../pages/AdminUsers';
+import AdminStorage from '../pages/AdminStorage';
 
+import ProtectedRoute from './ProtectedRoute';
+import AdminActivityLogs from '../pages/AdminActivityLogs';
+
+function AppRoutes() {
     return (
         <BrowserRouter>
-
             <Routes>
 
                 {/* DEFAULT */}
@@ -51,16 +53,6 @@ function AppRoutes() {
                     }
                 />
 
-                {/* ADMIN DASHBOARD */}
-                <Route
-                    path="/admin/dashboard"
-                    element={
-                        <ProtectedRoute allowedRoles={['ADMIN']}>
-                            <AdminDashboard />
-                        </ProtectedRoute>
-                    }
-                />
-
                 {/* USER FILES */}
                 <Route
                     path="/user/files"
@@ -71,31 +63,72 @@ function AppRoutes() {
                     }
                 />
 
+                {/* USER TRASH */}
+                <Route
+                    path="/user/trash"
+                    element={
+                        <ProtectedRoute allowedRoles={['USER']}>
+                            <Trash />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* SHARED FILES */}
+                <Route
+                    path="/user/shared-with-me"
+                    element={
+                        <ProtectedRoute allowedRoles={['USER']}>
+                            <SharedWithMe />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* ADMIN DASHBOARD */}
+                <Route
+                    path="/admin/dashboard"
+                    element={
+                        <ProtectedRoute allowedRoles={['ADMIN']}>
+                            <AdminDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* ADMIN USERS */}
+                <Route
+                    path="/admin/users"
+                    element={
+                        <ProtectedRoute allowedRoles={['ADMIN']}>
+                            <AdminUsers />
+                        </ProtectedRoute>
+                    }
+                />
+
+                {/* ADMIN STORAGE */}
+                <Route
+                    path="/admin/storage"
+                    element={
+                        <ProtectedRoute allowedRoles={['ADMIN']}>
+                            <AdminStorage />
+                        </ProtectedRoute>
+                    }
+                />
+
                 {/* UNKNOWN ROUTES */}
                 <Route
                     path="*"
                     element={<Navigate to="/login" replace />}
                 />
-                {/* USER TRASH */}
-<Route
-    path="/user/trash"
-    element={
-        <ProtectedRoute allowedRoles={['USER']}>
-            <Trash />
-        </ProtectedRoute>
-    }
-/>
+
                 <Route
-    path="/user/shared-with-me"
+    path="/admin/activity-logs"
     element={
-        <ProtectedRoute allowedRoles={['USER']}>
-            <SharedWithMe />
+        <ProtectedRoute allowedRoles={['ADMIN']}>
+            <AdminActivityLogs />
         </ProtectedRoute>
     }
 />
 
             </Routes>
-
         </BrowserRouter>
     );
 }

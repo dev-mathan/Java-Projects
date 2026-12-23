@@ -123,6 +123,8 @@ public class AdminService {
         response.setEnabled(user.getEnabled());
         response.setEmailVerified(user.getEmailVerified());
         response.setMobileVerified(user.getMobileVerified());
+        response.setStorageUsed(user.getStorageUsed());
+        response.setStorageLimit(user.getStorageLimit());
 
         return response;
     }

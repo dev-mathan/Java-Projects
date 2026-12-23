@@ -11,7 +11,7 @@ async function refreshAccessToken() {
     }
 
     refreshPromise = (async () => {
-        const refreshToken = localStorage.getItem('refreshToken');
+        const refreshToken = sessionStorage.getItem('refreshToken');
 
         if (!refreshToken) {
             throw new Error('Refresh token not found.');
@@ -38,8 +38,8 @@ async function refreshAccessToken() {
             throw new Error('Invalid refresh response.');
         }
 
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
+        sessionStorage.setItem('accessToken', data.accessToken);
+        sessionStorage.setItem('refreshToken', data.refreshToken);
 
         return data.accessToken;
     })();
@@ -51,18 +51,16 @@ async function refreshAccessToken() {
     }
 }
 
-// Clear authentication data.
+// Clear authentication data for the current tab only.
 function clearAuthentication() {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('refreshToken');
+    sessionStorage.removeItem('user');
 }
 
-// Logout the current user.
+// Logout the current tab's user.
 export function logout() {
     clearAuthentication();
-
-    // Redirect to login page.
     window.location.replace('/login');
 }
 
@@ -80,7 +78,7 @@ function redirectToLogin() {
 
 // Common API request.
 export async function apiRequest(endpoint, options = {}) {
-    let accessToken = localStorage.getItem('accessToken');
+    let accessToken = sessionStorage.getItem('accessToken');
 
     if (!accessToken) {
         throw new Error('Your session has expired. Please log in again.');
@@ -108,7 +106,6 @@ export async function apiRequest(endpoint, options = {}) {
             // Retry original request.
             response = await makeRequest(accessToken);
 
-            // Clear authentication if retry also fails.
             if (response.status === 401) {
                 throw new Error('Authentication failed after token refresh.');
             }

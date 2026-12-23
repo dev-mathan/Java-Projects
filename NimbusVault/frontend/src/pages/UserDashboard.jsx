@@ -10,10 +10,10 @@ function UserDashboard() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
 
-    // Get logged-in user details
+    // Get logged-in user details from the current tab
     const storedUser = (() => {
         try {
-            return JSON.parse(localStorage.getItem('user') || '{}');
+            return JSON.parse(sessionStorage.getItem('user') || '{}');
         } catch {
             return {};
         }
@@ -70,8 +70,6 @@ function UserDashboard() {
     return (
         <div className="nv-layout user-dashboard">
 
-            
-
             {/* SIDEBAR */}
             <aside className="nv-sidebar">
 
@@ -113,16 +111,17 @@ function UserDashboard() {
                         <span className="nv-nav-icon">🤝</span>
                         <span>Shared Files</span>
                     </NavLink>
+
                     {/* TRASH */}
-<NavLink
-    to="/user/trash"
-    className={({ isActive }) =>
-        `nv-nav-link ${isActive ? 'active' : ''}`
-    }
->
-    <span className="nv-nav-icon">🗑️</span>
-    <span>Trash</span>
-</NavLink>
+                    <NavLink
+                        to="/user/trash"
+                        className={({ isActive }) =>
+                            `nv-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
+                        <span className="nv-nav-icon">🗑️</span>
+                        <span>Trash</span>
+                    </NavLink>
 
                 </nav>
 

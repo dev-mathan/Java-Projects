@@ -5,9 +5,9 @@ function ProtectedRoute({ allowedRoles = [], children }) {
 
     const location = useLocation();
 
-    // Get authentication data
-    const accessToken = localStorage.getItem('accessToken');
-    const storedUser = localStorage.getItem('user');
+    // Get authentication data for the current tab
+    const accessToken = sessionStorage.getItem('accessToken');
+    const storedUser = sessionStorage.getItem('user');
 
     // Check login status
     if (!accessToken || !storedUser) {
@@ -26,17 +26,16 @@ function ProtectedRoute({ allowedRoles = [], children }) {
     try {
         user = JSON.parse(storedUser);
 
-        // Check that the stored user has a valid role
         if (!user || !['USER', 'ADMIN'].includes(user.role)) {
             throw new Error('Invalid user data');
         }
 
     } catch (error) {
 
-        // Remove only authentication-related data
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
+        // Clear authentication data for this tab only
+        sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem('refreshToken');
+        sessionStorage.removeItem('user');
 
         return (
             <Navigate

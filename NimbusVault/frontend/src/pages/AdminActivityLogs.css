@@ -1,0 +1,273 @@
+
+/* Activity Logs Page */
+
+.activity-content {
+    width: 100%;
+    padding: 25px 30px 40px;
+}
+
+.activity-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.activity-summary-card {
+    background: #ffffff;
+    padding: 22px 25px;
+    border-radius: 12px;
+    border: 1px solid #e8eaf0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.activity-summary-card span {
+    color: #777f90;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.activity-summary-card h2 {
+    margin: 12px 0 0;
+    color: #20283a;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+/* Toolbar */
+
+.activity-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.activity-toolbar input,
+.activity-toolbar select {
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #dfe3eb;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #303849;
+    font-size: 14px;
+    outline: none;
+}
+
+.activity-toolbar input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.activity-toolbar select {
+    min-width: 180px;
+    cursor: pointer;
+}
+
+.activity-toolbar input:focus,
+.activity-toolbar select:focus {
+    border-color: #5146e5;
+    box-shadow: 0 0 0 3px rgba(81, 70, 229, 0.1);
+}
+
+.activity-refresh-button {
+    height: 44px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 8px;
+    background: #5146e5;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.activity-refresh-button:hover {
+    background: #4035c9;
+}
+
+.activity-refresh-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Table */
+
+.activity-table-container {
+    width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid #e8eaf0;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.activity-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.activity-table thead {
+    background: #f8f9fc;
+}
+
+.activity-table th {
+    padding: 17px 18px;
+    color: #687184;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    border-bottom: 1px solid #e8eaf0;
+}
+
+.activity-table td {
+    padding: 17px 18px;
+    color: #424b5d;
+    font-size: 13px;
+    border-bottom: 1px solid #edf0f4;
+    vertical-align: middle;
+}
+
+.activity-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.activity-table tbody tr:hover {
+    background: #fafaff;
+}
+
+.activity-email {
+    font-weight: 600;
+    color: #303849 !important;
+    white-space: nowrap;
+}
+
+.activity-description {
+    min-width: 220px;
+    max-width: 350px;
+    line-height: 1.5;
+}
+
+.activity-date {
+    min-width: 190px;
+    white-space: nowrap;
+}
+
+/* Activity Badges */
+
+.activity-badge {
+    display: inline-block;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.activity-login {
+    background: #e8f0ff;
+    color: #2563eb;
+}
+
+.activity-upload {
+    background: #e5f8ed;
+    color: #16834a;
+}
+
+.activity-download {
+    background: #e5f5ff;
+    color: #0876b9;
+}
+
+.activity-share {
+    background: #f0eaff;
+    color: #7041c5;
+}
+
+.activity-delete {
+    background: #ffe9e9;
+    color: #d93636;
+}
+
+.activity-register {
+    background: #fff4dc;
+    color: #a66b00;
+}
+
+.activity-default {
+    background: #eef0f4;
+    color: #596273;
+}
+
+/* Loading, Error and Empty States */
+
+.activity-message {
+    padding: 65px 20px;
+    text-align: center;
+    color: #81899a;
+    font-size: 14px;
+}
+
+.activity-error {
+    padding: 45px 20px;
+    text-align: center;
+    color: #d93636;
+}
+
+.activity-error p {
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.activity-error button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 7px;
+    background: #5146e5;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .activity-content {
+        padding: 20px 15px 30px;
+    }
+
+    .activity-summary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .activity-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .activity-toolbar input,
+    .activity-toolbar select,
+    .activity-refresh-button {
+        width: 100%;
+    }
+
+    .activity-table {
+        min-width: 850px;
+    }
+}
+
+@media (max-width: 480px) {
+    .activity-summary-card {
+        padding: 18px;
+    }
+
+    .activity-summary-card h2 {
+        font-size: 24px;
+    }
+}

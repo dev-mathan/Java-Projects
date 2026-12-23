@@ -1,3 +1,4 @@
+
 package com.mathan.nimbusvault.dto.response;
 
 import java.util.UUID;
@@ -18,4 +19,7 @@ public class AdminUserResponse {
     private Boolean enabled;
     private Boolean emailVerified;
     private Boolean mobileVerified;
+
+    private Long storageUsed;
+    private Long storageLimit;
 }

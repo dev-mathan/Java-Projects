@@ -85,7 +85,8 @@ function LoginPage() {
             throw new Error('User role was not found.');
         }
 
-        localStorage.setItem('user', JSON.stringify(data));
+        // STORE USER DATA IN CURRENT TAB
+        sessionStorage.setItem('user', JSON.stringify(data));
 
         // GET ORIGINAL REQUESTED URL
         const from = location.state?.from;
@@ -131,8 +132,9 @@ function LoginPage() {
             );
         }
 
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
+        // STORE TOKENS IN CURRENT TAB ONLY
+        sessionStorage.setItem('accessToken', data.accessToken);
+        sessionStorage.setItem('refreshToken', data.refreshToken);
 
         try {
 
@@ -140,9 +142,9 @@ function LoginPage() {
 
         } catch (error) {
 
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('user');
+            sessionStorage.removeItem('accessToken');
+            sessionStorage.removeItem('refreshToken');
+            sessionStorage.removeItem('user');
 
             throw error;
         }

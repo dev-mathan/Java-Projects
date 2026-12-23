@@ -209,14 +209,15 @@ function RegisterPage() {
                 );
             }
 
-            // SAVE JWT TOKENS IN LOCAL STORAGE
+            // SAVE JWT TOKENS IN SESSION STORAGE
+            // SESSION STORAGE IS ISOLATED PER TAB
 
-            localStorage.setItem(
+            sessionStorage.setItem(
                 'accessToken',
                 data.accessToken
             );
 
-            localStorage.setItem(
+            sessionStorage.setItem(
                 'refreshToken',
                 data.refreshToken
             );
@@ -257,9 +258,9 @@ function RegisterPage() {
                     throw new Error('User role was not found.');
                 }
 
-                // SAVE USER INFORMATION
+                // SAVE USER INFORMATION IN SESSION STORAGE
 
-                localStorage.setItem(
+                sessionStorage.setItem(
                     'user',
                     JSON.stringify(user)
                 );
@@ -286,11 +287,11 @@ function RegisterPage() {
 
             } catch (error) {
 
-                // CLEAR INCOMPLETE LOGIN DATA
+                // CLEAR INCOMPLETE LOGIN DATA FOR CURRENT TAB
 
-                localStorage.removeItem('accessToken');
-                localStorage.removeItem('refreshToken');
-                localStorage.removeItem('user');
+                sessionStorage.removeItem('accessToken');
+                sessionStorage.removeItem('refreshToken');
+                sessionStorage.removeItem('user');
 
                 throw error;
             }
