@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import apiRequest, { logout } from '../services/api';
 import './AdminDashboard.css';
 import './AdminStorage.css';
@@ -11,13 +11,13 @@ function AdminStorage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const storedUser = (() => {
+    const storedUser = useMemo(() => {
         try {
             return JSON.parse(sessionStorage.getItem('user') || '{}');
         } catch {
             return {};
         }
-    })();
+    }, []);
 
     const adminName =
         storedUser.name ||
@@ -33,10 +33,9 @@ function AdminStorage() {
             setError('');
 
             const data = await apiRequest('/admin/users');
-
             setUsers(Array.isArray(data) ? data : []);
         } catch (err) {
-            setError(err.message || 'Unable to load storage information.');
+            setError(err?.message || 'Unable to load storage information.');
         } finally {
             setLoading(false);
         }
@@ -46,7 +45,6 @@ function AdminStorage() {
         loadUsers();
     }, [loadUsers]);
 
-    // Only regular users are included in storage statistics.
     const regularUsers = useMemo(
         () => users.filter(user => user.role !== 'ADMIN'),
         [users]
@@ -79,9 +77,7 @@ function AdminStorage() {
     function formatStorage(bytes) {
         const value = Number(bytes) || 0;
 
-        if (value < 1024) {
-            return `${value} B`;
-        }
+        if (value < 1024) return `${value} B`;
 
         const units = ['KB', 'MB', 'GB', 'TB'];
         let size = value / 1024;
@@ -111,7 +107,7 @@ function AdminStorage() {
     }
 
     const filteredUsers = regularUsers.filter(user => {
-        const searchText = search.toLowerCase();
+        const searchText = search.toLowerCase().trim();
 
         return (
             (user.name || '').toLowerCase().includes(searchText) ||
@@ -129,14 +125,12 @@ function AdminStorage() {
             {/* SIDEBAR */}
             <aside className="admin-sidebar">
 
-                <Link to="/admin/dashboard" className="admin-logo">
-                    <span className="admin-logo-icon">☁</span>
-                    <span>NimbusVault</span>
-                </Link>
+                <div className="admin-logo">
+                    <h2>NimbusVault</h2>
+                    <span>Admin Panel</span>
+                </div>
 
-                <nav className="admin-navigation">
-
-                    <p className="admin-nav-heading">ADMIN</p>
+                <nav className="admin-nav">
 
                     <NavLink
                         to="/admin/dashboard"
@@ -145,7 +139,6 @@ function AdminStorage() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">👥</span>
                         Overview
                     </NavLink>
 
@@ -155,7 +148,6 @@ function AdminStorage() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">👤</span>
                         Users
                     </NavLink>
 
@@ -165,7 +157,6 @@ function AdminStorage() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">💾</span>
                         Storage
                     </NavLink>
 
@@ -175,14 +166,23 @@ function AdminStorage() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">📊</span>
                         Activity Logs
                     </NavLink>
 
                 </nav>
 
                 <div className="admin-sidebar-footer">
-                    <p>Secure Cloud Storage</p>
+                    <p>Administrator</p>
+                    <p>{storedUser.email || 'Admin Account'}</p>
+
+                    <button
+                        type="button"
+                        className="admin-logout"
+                        onClick={logout}
+                    >
+                        Sign Out
+                    </button>
+
                     <small>© 2026 NimbusVault</small>
                 </div>
 
@@ -194,47 +194,22 @@ function AdminStorage() {
                 {/* TOPBAR */}
                 <header className="admin-topbar">
 
-                    <div className="admin-search">
-                        <span>⌕</span>
-                        <input
-                            type="text"
-                            placeholder="Search users..."
-                            value={search}
-                            onChange={event => setSearch(event.target.value)}
-                        />
+                    <div>
+                        <h1>Storage Management</h1>
+                        <p>Monitor storage usage and allocation across user accounts.</p>
                     </div>
 
                     <div className="admin-account">
-
                         <span className="admin-avatar">
                             {adminInitial}
                         </span>
-
-                        <span className="admin-account-name">
-                            {adminName}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="admin-signout"
-                            onClick={logout}
-                        >
-                            Sign out
-                        </button>
-
+                        <span>{adminName}</span>
                     </div>
 
                 </header>
 
                 {/* PAGE CONTENT */}
                 <div className="admin-content">
-
-                    <div className="admin-page-heading">
-                        <h1>Storage Management</h1>
-                        <p>
-                            Monitor storage usage and allocation across user accounts.
-                        </p>
-                    </div>
 
                     {error && (
                         <div className="admin-error" role="alert">
@@ -253,7 +228,7 @@ function AdminStorage() {
 
                                 <div className="admin-storage-card">
                                     <div className="admin-storage-card-icon allocated">
-                                        💾
+                                        <span>Allocated</span>
                                     </div>
                                     <p>Total Allocated</p>
                                     <h2>{formatStorage(storageStats.allocated)}</h2>
@@ -261,7 +236,7 @@ function AdminStorage() {
 
                                 <div className="admin-storage-card">
                                     <div className="admin-storage-card-icon used">
-                                        📁
+                                        <span>Used</span>
                                     </div>
                                     <p>Total Used</p>
                                     <h2>{formatStorage(storageStats.used)}</h2>
@@ -269,7 +244,7 @@ function AdminStorage() {
 
                                 <div className="admin-storage-card">
                                     <div className="admin-storage-card-icon remaining">
-                                        ☁
+                                        <span>Remaining</span>
                                     </div>
                                     <p>Remaining Storage</p>
                                     <h2>{formatStorage(remainingStorage)}</h2>
@@ -277,7 +252,7 @@ function AdminStorage() {
 
                                 <div className="admin-storage-card">
                                     <div className="admin-storage-card-icon warning">
-                                        ⚠
+                                        <span>Warning</span>
                                     </div>
                                     <p>Users Near Storage Limit</p>
                                     <h2>{usersNearLimit}</h2>
@@ -348,7 +323,6 @@ function AdminStorage() {
                                         </thead>
 
                                         <tbody>
-
                                             {filteredUsers.length === 0 ? (
                                                 <tr>
                                                     <td colSpan="5" className="admin-empty">
@@ -357,26 +331,14 @@ function AdminStorage() {
                                                 </tr>
                                             ) : (
                                                 filteredUsers.map(user => {
-                                                    const used =
-                                                        Number(user.storageUsed) || 0;
-
-                                                    const limit =
-                                                        Number(user.storageLimit) || 0;
-
-                                                    const remaining = Math.max(
-                                                        limit - used,
-                                                        0
-                                                    );
-
-                                                    const percentage =
-                                                        getUsagePercentage(user);
-
-                                                    const usageClass =
-                                                        getUsageClass(percentage);
+                                                    const used = Number(user.storageUsed) || 0;
+                                                    const limit = Number(user.storageLimit) || 0;
+                                                    const remaining = Math.max(limit - used, 0);
+                                                    const percentage = getUsagePercentage(user);
+                                                    const usageClass = getUsageClass(percentage);
 
                                                     return (
                                                         <tr key={user.id}>
-
                                                             <td>
                                                                 <div className="admin-user-details">
                                                                     <strong>{user.name}</strong>
@@ -384,21 +346,12 @@ function AdminStorage() {
                                                                 </div>
                                                             </td>
 
-                                                            <td>
-                                                                {formatStorage(used)}
-                                                            </td>
-
-                                                            <td>
-                                                                {formatStorage(limit)}
-                                                            </td>
-
-                                                            <td>
-                                                                {formatStorage(remaining)}
-                                                            </td>
+                                                            <td>{formatStorage(used)}</td>
+                                                            <td>{formatStorage(limit)}</td>
+                                                            <td>{formatStorage(remaining)}</td>
 
                                                             <td>
                                                                 <div className="admin-user-storage-usage">
-
                                                                     <div className="admin-user-storage-progress">
                                                                         <div
                                                                             className={`admin-user-storage-fill ${usageClass}`}
@@ -411,15 +364,12 @@ function AdminStorage() {
                                                                     <span className={`admin-user-storage-percentage ${usageClass}`}>
                                                                         {percentage.toFixed(1)}%
                                                                     </span>
-
                                                                 </div>
                                                             </td>
-
                                                         </tr>
                                                     );
                                                 })
                                             )}
-
                                         </tbody>
 
                                     </table>

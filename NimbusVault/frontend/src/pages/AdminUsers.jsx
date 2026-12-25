@@ -1,35 +1,41 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import apiRequest, { logout } from '../services/api';
+import './AdminDashboard.css';
 import './AdminUsers.css';
 
 function AdminUsers() {
     const [users, setUsers] = useState([]);
     const [search, setSearch] = useState('');
+    const [filter, setFilter] = useState('ALL');
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+
     const [updatingUserId, setUpdatingUserId] = useState(null);
 
     const [selectedUser, setSelectedUser] = useState(null);
-    const [newQuota, setNewQuota] = useState('');
+    const [newQuota, setNewQuota] = useState('1');
+    const [quotaUnit, setQuotaUnit] = useState('GB');
     const [savingQuota, setSavingQuota] = useState(false);
+    const [quotaError, setQuotaError] = useState('');
 
     // ADMIN INFORMATION
-    const storedUser = (() => {
+    const storedUser = useMemo(() => {
         try {
             return JSON.parse(sessionStorage.getItem('user') || '{}');
         } catch {
             return {};
         }
-    })();
+    }, []);
 
     const adminName =
         storedUser.name ||
         storedUser.fullName ||
         storedUser.username ||
-        'Admin';
+        'Administrator';
 
     const adminInitial = adminName.charAt(0).toUpperCase();
 
@@ -39,8 +45,8 @@ function AdminUsers() {
             setLoading(true);
             setError('');
 
-            const data = await apiRequest('/admin/users');
-            setUsers(Array.isArray(data) ? data : []);
+            const response = await apiRequest('/admin/users');
+            setUsers(Array.isArray(response) ? response : []);
         } catch (err) {
             setError(err.message || 'Unable to load users.');
         } finally {
@@ -52,12 +58,87 @@ function AdminUsers() {
         loadUsers();
     }, [loadUsers]);
 
+    // SEARCH AND FILTER USERS
+    const filteredUsers = useMemo(() => {
+        const searchText = search.trim().toLowerCase();
+
+        return users.filter(user => {
+            const matchesSearch =
+                (user.name || '').toLowerCase().includes(searchText) ||
+                (user.email || '').toLowerCase().includes(searchText);
+
+            let matchesFilter = true;
+
+            switch (filter) {
+                case 'ENABLED':
+                    matchesFilter = Boolean(user.enabled);
+                    break;
+                case 'DISABLED':
+                    matchesFilter = !user.enabled;
+                    break;
+                case 'ADMINS':
+                    matchesFilter = user.role === 'ADMIN';
+                    break;
+                case 'NOT_VERIFIED':
+                    matchesFilter = !user.emailVerified;
+                    break;
+                default:
+                    matchesFilter = true;
+            }
+
+            return matchesSearch && matchesFilter;
+        });
+    }, [users, search, filter]);
+
+    // FORMAT STORAGE
+    function formatBytes(bytes) {
+        const value = Number(bytes) || 0;
+
+        if (value <= 0) return '0 B';
+
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+        const index = Math.min(
+            Math.floor(Math.log(value) / Math.log(1024)),
+            units.length - 1
+        );
+
+        return `${(value / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
+    }
+
+    // STORAGE USAGE PERCENTAGE
+    function getStoragePercentage(user) {
+        const used = Number(user.storageUsed) || 0;
+        const limit = Number(user.storageLimit) || 0;
+
+        if (limit <= 0) return 0;
+
+        return Math.min((used / limit) * 100, 100);
+    }
+
+    // VERIFICATION STATUS
+    function formatVerification(user) {
+        if (user.emailVerified && user.mobileVerified) {
+            return 'Email verified · Mobile verified';
+        }
+
+        if (user.emailVerified) {
+            return 'Email verified · Mobile not verified';
+        }
+
+        if (user.mobileVerified) {
+            return 'Email not verified · Mobile verified';
+        }
+
+        return 'Not verified';
+    }
+
     // ENABLE / DISABLE USER
     async function handleAccountStatus(user) {
         const action = user.enabled ? 'disable' : 'enable';
 
         const confirmed = window.confirm(
-            `Are you sure you want to ${action} ${user.name}'s account?`
+            `Are you sure you want to ${action} ${user.name || 'this user'}'s account?`
         );
 
         if (!confirmed) return;
@@ -89,30 +170,56 @@ function AdminUsers() {
     // OPEN QUOTA MODAL
     function openQuotaModal(user) {
         setSelectedUser(user);
-        setNewQuota('');
+        setNewQuota('1');
+        setQuotaUnit('GB');
+        setQuotaError('');
         setError('');
         setMessage('');
+    }
+
+    // CLOSE QUOTA MODAL
+    function closeQuotaModal() {
+        if (savingQuota) return;
+
+        setSelectedUser(null);
+        setQuotaError('');
     }
 
     // UPDATE STORAGE QUOTA
     async function handleQuotaSubmit(event) {
         event.preventDefault();
 
-        const quotaInGb = Number(newQuota);
+        if (!selectedUser) return;
 
-        if (!Number.isFinite(quotaInGb) || quotaInGb <= 0) {
-            setError('Please enter a valid storage quota.');
+        const amount = Number(newQuota);
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+            setQuotaError('Enter a valid storage quota greater than zero.');
             return;
         }
 
-        if (!selectedUser) return;
+        const multiplier = quotaUnit === 'GB'
+            ? 1024 ** 3
+            : 1024 ** 2;
 
-        const storageLimit = Math.round(
-            quotaInGb * 1024 * 1024 * 1024
-        );
+        const storageLimit = Math.round(amount * multiplier);
+        const used = Number(selectedUser.storageUsed) || 0;
+
+        if (!Number.isSafeInteger(storageLimit) || storageLimit <= 0) {
+            setQuotaError('The storage quota is too large or invalid.');
+            return;
+        }
+
+        if (storageLimit < used) {
+            setQuotaError(
+                `The quota cannot be lower than the ${formatBytes(used)} already used.`
+            );
+            return;
+        }
 
         try {
             setSavingQuota(true);
+            setQuotaError('');
             setError('');
             setMessage('');
 
@@ -134,48 +241,24 @@ function AdminUsers() {
             );
 
             setSelectedUser(null);
-            setNewQuota('');
-
             await loadUsers();
         } catch (err) {
-            setError(err.message || 'Unable to update storage quota.');
+            setQuotaError(
+                err.message || 'Unable to update storage quota.'
+            );
         } finally {
             setSavingQuota(false);
         }
     }
 
-    // VERIFICATION STATUS
-    function formatVerification(user) {
-        if (user.emailVerified && user.mobileVerified) {
-            return 'Email and mobile';
-        }
-
-        if (user.emailVerified) {
-            return 'Email only';
-        }
-
-        if (user.mobileVerified) {
-            return 'Mobile only';
-        }
-
-        return 'Not verified';
-    }
-
-    // USER ROLE
-    function formatRole(role) {
-        return role || 'USER';
-    }
-
-    // SEARCH FILTER
-    const filteredUsers = users.filter((user) => {
-        const searchText = search.toLowerCase();
-
-        return (
-            (user.name || '').toLowerCase().includes(searchText) ||
-            (user.email || '').toLowerCase().includes(searchText) ||
-            (user.role || '').toLowerCase().includes(searchText)
-        );
-    });
+    // FILTER OPTIONS
+    const filters = [
+        { label: 'All', value: 'ALL' },
+        { label: 'Enabled', value: 'ENABLED' },
+        { label: 'Disabled', value: 'DISABLED' },
+        { label: 'Admins', value: 'ADMINS' },
+        { label: 'Not verified', value: 'NOT_VERIFIED' }
+    ];
 
     return (
         <div className="admin-layout">
@@ -184,13 +267,11 @@ function AdminUsers() {
             <aside className="admin-sidebar">
 
                 <Link to="/admin/dashboard" className="admin-logo">
-                    <span className="admin-logo-icon">☁</span>
-                    <span>NimbusVault</span>
+                    <h2>NimbusVault</h2>
+                    <span>ADMIN PANEL</span>
                 </Link>
 
-                <nav className="admin-navigation">
-
-                    <p className="admin-nav-heading">ADMIN</p>
+                <nav className="admin-nav">
 
                     <NavLink
                         to="/admin/dashboard"
@@ -199,18 +280,15 @@ function AdminUsers() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">👥</span>
                         Overview
                     </NavLink>
 
                     <NavLink
                         to="/admin/users"
-                        end
                         className={({ isActive }) =>
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">👤</span>
                         Users
                     </NavLink>
 
@@ -220,7 +298,6 @@ function AdminUsers() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">💾</span>
                         Storage
                     </NavLink>
 
@@ -230,8 +307,7 @@ function AdminUsers() {
                             `admin-nav-link ${isActive ? 'active' : ''}`
                         }
                     >
-                        <span className="admin-nav-icon">📋</span>
-                        Activity Logs
+                        Activity logs
                     </NavLink>
 
                 </nav>
@@ -249,22 +325,14 @@ function AdminUsers() {
                 {/* TOPBAR */}
                 <header className="admin-topbar">
 
-                    <div className="admin-search">
-                        <span>⌕</span>
-
-                        <input
-                            type="text"
-                            placeholder="Search users..."
-                            value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
-                        />
+                    <div>
+                        <h1>Users</h1>
+                        <p>Search, review and manage every account</p>
                     </div>
 
-                    <div className="admin-account">
+                    <div className="admin-profile">
 
-                        <span className="admin-avatar">
+                        <span className="users-admin-avatar">
                             {adminInitial}
                         </span>
 
@@ -274,7 +342,7 @@ function AdminUsers() {
 
                         <button
                             type="button"
-                            className="admin-signout"
+                            className="users-signout"
                             onClick={logout}
                         >
                             Sign out
@@ -284,16 +352,8 @@ function AdminUsers() {
 
                 </header>
 
-                {/* PAGE CONTENT */}
-                <div className="admin-content">
-
-                    <div className="admin-page-heading">
-                        <h1>Users</h1>
-
-                        <p>
-                            Manage registered users, account status and storage quotas.
-                        </p>
-                    </div>
+                {/* USERS CONTENT */}
+                <section className="users-content">
 
                     {message && (
                         <div className="admin-success" role="status">
@@ -302,66 +362,112 @@ function AdminUsers() {
                     )}
 
                     {error && (
-                        <div className="admin-error" role="alert">
-                            {error}
+                        <div className="users-error" role="alert">
+                            <span>{error}</span>
+
+                            <button
+                                type="button"
+                                onClick={loadUsers}
+                                disabled={loading}
+                            >
+                                {loading ? 'Loading...' : 'Retry'}
+                            </button>
                         </div>
                     )}
 
-                    {/* USERS TABLE */}
-                    <section className="admin-panel">
+                    {/* SEARCH AND FILTER */}
+                    <div className="users-toolbar">
 
-                        <div className="admin-panel-heading">
+                        <input
+                            type="search"
+                            placeholder="Search by name or email"
+                            value={search}
+                            onChange={event => setSearch(event.target.value)}
+                            aria-label="Search users"
+                        />
+
+                        <div className="users-filter-list">
+                            {filters.map(item => (
+                                <button
+                                    type="button"
+                                    key={item.value}
+                                    className={
+                                        filter === item.value ? 'selected' : ''
+                                    }
+                                    onClick={() => setFilter(item.value)}
+                                >
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+
+                    </div>
+
+                    {/* USERS TABLE */}
+                    <section className="users-table-card">
+
+                        <div className="users-table-heading">
 
                             <div>
-                                <h2>All Users</h2>
-                                <p>Manage NimbusVault accounts</p>
+                                <h2>User Storage Details</h2>
+                                <p>
+                                    Individual account information and storage usage
+                                </p>
                             </div>
 
-                            <span className="admin-record-count">
-                                {filteredUsers.length} users
-                            </span>
+                            <span>{filteredUsers.length} users</span>
 
                         </div>
 
-                        {loading ? (
-                            <div className="admin-loading">
-                                Loading users...
-                            </div>
-                        ) : (
-                            <div className="admin-table-wrapper">
+                        <div className="users-table-scroll">
 
-                                <table className="admin-users-table">
+                            <table className="admin-users-table">
 
-                                    <thead>
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Role</th>
+                                        <th>Status</th>
+                                        <th>Verified</th>
+                                        <th>Storage</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+
+                                    {loading ? (
                                         <tr>
-                                            <th>User</th>
-                                            <th>Role</th>
-                                            <th>Status</th>
-                                            <th>Verified</th>
-                                            <th>Actions</th>
+                                            <td colSpan="6" className="users-state">
+                                                Loading users...
+                                            </td>
                                         </tr>
-                                    </thead>
+                                    ) : filteredUsers.length === 0 ? (
+                                        <tr>
+                                            <td colSpan="6" className="users-empty">
+                                                No users found.
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        filteredUsers.map(user => {
+                                            const percentage =
+                                                getStoragePercentage(user);
 
-                                    <tbody>
-
-                                        {filteredUsers.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="5" className="admin-empty">
-                                                    No users found.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            filteredUsers.map((user) => (
+                                            return (
                                                 <tr key={user.id}>
 
                                                     <td>
                                                         <div className="admin-user-details">
-                                                            <strong>{user.name}</strong>
-                                                            <span>{user.email}</span>
+                                                            <strong>
+                                                                {user.name || 'Unnamed user'}
+                                                            </strong>
+                                                            <span>
+                                                                {user.email || 'No email'}
+                                                            </span>
                                                         </div>
                                                     </td>
 
-                                                    <td>{formatRole(user.role)}</td>
+                                                    <td>{user.role || 'USER'}</td>
 
                                                     <td>
                                                         <span
@@ -371,23 +477,52 @@ function AdminUsers() {
                                                                     : 'disabled'
                                                             }`}
                                                         >
-                                                            {user.enabled ? 'Enabled' : 'Disabled'}
+                                                            {user.enabled
+                                                                ? 'Enabled'
+                                                                : 'Disabled'}
                                                         </span>
                                                     </td>
 
-                                                    <td>{formatVerification(user)}</td>
+                                                    <td className="users-verification">
+                                                        {formatVerification(user)}
+                                                    </td>
+
+                                                    <td className="users-storage-cell">
+
+                                                        <div className="users-storage-bar">
+                                                            <span
+                                                                className={
+                                                                    percentage >= 90
+                                                                        ? 'high'
+                                                                        : ''
+                                                                }
+                                                                style={{
+                                                                    width: `${percentage}%`
+                                                                }}
+                                                            />
+                                                        </div>
+
+                                                        <small>
+                                                            {formatBytes(user.storageUsed)}
+                                                            {' of '}
+                                                            {formatBytes(user.storageLimit)}
+                                                        </small>
+
+                                                    </td>
 
                                                     <td>
                                                         <div className="admin-user-actions">
 
                                                             <button
                                                                 type="button"
-                                                                className={`admin-action-button ${
+                                                                className={`users-status-button ${
                                                                     user.enabled
-                                                                        ? 'disable-button'
-                                                                        : 'enable-button'
+                                                                        ? 'disable'
+                                                                        : 'enable'
                                                                 }`}
-                                                                disabled={updatingUserId === user.id}
+                                                                disabled={
+                                                                    updatingUserId === user.id
+                                                                }
                                                                 onClick={() =>
                                                                     handleAccountStatus(user)
                                                                 }
@@ -401,7 +536,7 @@ function AdminUsers() {
 
                                                             <button
                                                                 type="button"
-                                                                className="admin-action-button quota-button"
+                                                                className="users-quota-button"
                                                                 onClick={() =>
                                                                     openQuotaModal(user)
                                                                 }
@@ -413,60 +548,136 @@ function AdminUsers() {
                                                     </td>
 
                                                 </tr>
-                                            ))
-                                        )}
+                                            );
+                                        })
+                                    )}
 
-                                    </tbody>
+                                </tbody>
 
-                                </table>
+                            </table>
 
-                            </div>
-                        )}
+                        </div>
 
                     </section>
 
-                </div>
+                </section>
 
             </main>
 
             {/* CHANGE QUOTA MODAL */}
             {selectedUser && (
-                <div className="admin-modal-overlay">
+                <div
+                    className="users-modal-overlay"
+                    onMouseDown={event => {
+                        if (
+                            event.target === event.currentTarget &&
+                            !savingQuota
+                        ) {
+                            closeQuotaModal();
+                        }
+                    }}
+                >
 
-                    <div className="admin-modal">
+                    <div
+                        className="users-quota-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="quota-title"
+                    >
 
-                        <h2>Change Storage Quota</h2>
+                        <h2 id="quota-title">Change storage quota</h2>
 
                         <p>
-                            Update the storage limit for{' '}
-                            <strong>{selectedUser.name}</strong>.
+                            {selectedUser.name || 'User'} (
+                            {selectedUser.email || 'No email'}) is using{' '}
+                            {formatBytes(selectedUser.storageUsed)} of{' '}
+                            {formatBytes(selectedUser.storageLimit)}.
                         </p>
+
+                        <div className="users-modal-progress">
+                            <span
+                                style={{
+                                    width: `${getStoragePercentage(selectedUser)}%`
+                                }}
+                            />
+                        </div>
 
                         <form onSubmit={handleQuotaSubmit}>
 
-                            <label htmlFor="storageQuota">
-                                New storage quota (GB)
+                            <label>Quick choices</label>
+
+                            <div className="users-quick-choices">
+
+                                {[
+                                    { amount: '500', unit: 'MB' },
+                                    { amount: '1', unit: 'GB' },
+                                    { amount: '2', unit: 'GB' },
+                                    { amount: '5', unit: 'GB' }
+                                ].map(choice => (
+                                    <button
+                                        type="button"
+                                        key={`${choice.amount}-${choice.unit}`}
+                                        onClick={() => {
+                                            setNewQuota(choice.amount);
+                                            setQuotaUnit(choice.unit);
+                                            setQuotaError('');
+                                        }}
+                                    >
+                                        {choice.amount} {choice.unit}
+                                    </button>
+                                ))}
+
+                            </div>
+
+                            <label htmlFor="newQuota">
+                                New storage limit
                             </label>
 
-                            <input
-                                id="storageQuota"
-                                type="number"
-                                min="0.1"
-                                step="0.1"
-                                placeholder="Example: 2"
-                                value={newQuota}
-                                onChange={(event) =>
-                                    setNewQuota(event.target.value)
-                                }
-                                required
-                            />
+                            <div className="users-quota-input-row">
 
-                            <div className="admin-modal-actions">
+                                <input
+                                    id="newQuota"
+                                    type="number"
+                                    min="0.01"
+                                    step="any"
+                                    value={newQuota}
+                                    onChange={event => {
+                                        setNewQuota(event.target.value);
+                                        setQuotaError('');
+                                    }}
+                                    required
+                                />
+
+                                <select
+                                    value={quotaUnit}
+                                    onChange={event => {
+                                        setQuotaUnit(event.target.value);
+                                        setQuotaError('');
+                                    }}
+                                    aria-label="Storage unit"
+                                >
+                                    <option value="GB">GB</option>
+                                    <option value="MB">MB</option>
+                                </select>
+
+                            </div>
+
+                            <p className="users-quota-hint">
+                                The new limit must be greater than zero
+                                and cannot be lower than the storage already used.
+                            </p>
+
+                            {quotaError && (
+                                <p className="users-modal-error" role="alert">
+                                    {quotaError}
+                                </p>
+                            )}
+
+                            <div className="users-modal-actions">
 
                                 <button
                                     type="button"
-                                    className="admin-modal-cancel"
-                                    onClick={() => setSelectedUser(null)}
+                                    onClick={closeQuotaModal}
                                     disabled={savingQuota}
                                 >
                                     Cancel
@@ -474,7 +685,6 @@ function AdminUsers() {
 
                                 <button
                                     type="submit"
-                                    className="admin-modal-save"
                                     disabled={savingQuota}
                                 >
                                     {savingQuota ? 'Saving...' : 'Save quota'}

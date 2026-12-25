@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import apiRequest, { logout } from '../services/api';
 import './AdminDashboard.css';
 import './AdminActivityLogs.css';
@@ -12,7 +12,13 @@ function AdminActivityLogs() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
+    const user = useMemo(() => {
+        try {
+            return JSON.parse(sessionStorage.getItem('user') || '{}');
+        } catch {
+            return {};
+        }
+    }, []);
 
     const fetchActivities = useCallback(async () => {
         try {
@@ -20,6 +26,7 @@ function AdminActivityLogs() {
             setError('');
 
             const response = await apiRequest('/admin/activity-logs');
+
             setActivities(Array.isArray(response) ? response : []);
         } catch (err) {
             setError(err.message || 'Failed to load activity logs.');
@@ -32,16 +39,14 @@ function AdminActivityLogs() {
         fetchActivities();
     }, [fetchActivities]);
 
-    const activityTypes = useMemo(() => {
-        return [
-            'ALL',
-            ...new Set(
-                activities
-                    .map(activity => activity.activityType)
-                    .filter(Boolean)
-            )
-        ];
-    }, [activities]);
+    const activityTypes = useMemo(() => [
+        'ALL',
+        ...new Set(
+            activities
+                .map(activity => activity.activityType)
+                .filter(Boolean)
+        )
+    ], [activities]);
 
     const filteredActivities = useMemo(() => {
         const search = searchTerm.toLowerCase().trim();
@@ -59,12 +64,12 @@ function AdminActivityLogs() {
 
                 return matchesSearch && matchesType;
             })
-            .sort((a, b) => {
-                return new Date(b.createdAt) - new Date(a.createdAt);
-            });
+            .sort((a, b) =>
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
     }, [activities, searchTerm, selectedType]);
 
-    const formatDate = (dateValue) => {
+    function formatDate(dateValue) {
         if (!dateValue) return 'N/A';
 
         const date = new Date(dateValue);
@@ -79,9 +84,9 @@ function AdminActivityLogs() {
             minute: '2-digit',
             second: '2-digit'
         });
-    };
+    }
 
-    const getActivityClass = (type) => {
+    function getActivityClass(type) {
         const normalizedType = (type || '').toLowerCase();
 
         if (normalizedType.includes('login')) return 'activity-login';
@@ -92,63 +97,106 @@ function AdminActivityLogs() {
         if (normalizedType.includes('register')) return 'activity-register';
 
         return 'activity-default';
-    };
+    }
 
     return (
-        <div className="admin-dashboard">
+        <div className="admin-layout activity-logs-page">
 
+            {/* SIDEBAR */}
             <aside className="admin-sidebar">
+
                 <div className="admin-logo">
                     <h2>NimbusVault</h2>
                     <span>Admin Panel</span>
                 </div>
 
                 <nav className="admin-nav">
-                    <NavLink to="/admin/dashboard" end>
+
+                    <NavLink
+                        to="/admin/dashboard"
+                        end
+                        className={({ isActive }) =>
+                            `admin-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
                         Overview
                     </NavLink>
 
-                    <NavLink to="/admin/users">
+                    <NavLink
+                        to="/admin/users"
+                        className={({ isActive }) =>
+                            `admin-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
                         Users
                     </NavLink>
 
-                    <NavLink to="/admin/storage">
+                    <NavLink
+                        to="/admin/storage"
+                        className={({ isActive }) =>
+                            `admin-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
                         Storage
                     </NavLink>
 
-                    <NavLink to="/admin/activity-logs">
+                    <NavLink
+                        to="/admin/activity-logs"
+                        className={({ isActive }) =>
+                            `admin-nav-link ${isActive ? 'active' : ''}`
+                        }
+                    >
                         Activity Logs
                     </NavLink>
+
                 </nav>
 
-                <div className="admin-sidebar-bottom">
-                    <span>Administrator</span>
+                <div className="admin-sidebar-footer">
+                    <p>Administrator</p>
                     <p>{user.email || 'Admin Account'}</p>
+
                     <button
-                        className="admin-logout-button"
+                        type="button"
+                        className="admin-logout"
                         onClick={logout}
                     >
                         Sign Out
                     </button>
+
+                    <small>© 2026 NimbusVault</small>
                 </div>
+
             </aside>
 
+            {/* MAIN CONTENT */}
             <main className="admin-main">
 
+                {/* TOPBAR */}
                 <header className="admin-topbar">
+
                     <div>
                         <h1>Activity Logs</h1>
                         <p>Monitor and review user activities.</p>
                     </div>
 
-                    <div className="admin-profile">
-                        <span>{user.name || 'Administrator'}</span>
+                    <div className="admin-account">
+                        <span className="admin-avatar">
+                            {(user.name || 'A').charAt(0).toUpperCase()}
+                        </span>
+
+                        <span>
+                            {user.name || 'Administrator'}
+                        </span>
                     </div>
+
                 </header>
 
+                {/* ACTIVITY CONTENT */}
                 <section className="activity-content">
 
+                    {/* SUMMARY */}
                     <div className="activity-summary">
+
                         <div className="activity-summary-card">
                             <span>Total Activities</span>
                             <h2>{activities.length}</h2>
@@ -158,19 +206,26 @@ function AdminActivityLogs() {
                             <span>Filtered Results</span>
                             <h2>{filteredActivities.length}</h2>
                         </div>
+
                     </div>
 
+                    {/* SEARCH AND FILTER */}
                     <div className="activity-toolbar">
+
                         <input
-                            type="text"
+                            type="search"
                             placeholder="Search email, description or user ID..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={event =>
+                                setSearchTerm(event.target.value)
+                            }
                         />
 
                         <select
                             value={selectedType}
-                            onChange={(e) => setSelectedType(e.target.value)}
+                            onChange={event =>
+                                setSelectedType(event.target.value)
+                            }
                         >
                             {activityTypes.map(type => (
                                 <option key={type} value={type}>
@@ -180,15 +235,19 @@ function AdminActivityLogs() {
                         </select>
 
                         <button
+                            type="button"
                             className="activity-refresh-button"
                             onClick={fetchActivities}
                             disabled={loading}
                         >
                             {loading ? 'Loading...' : 'Refresh'}
                         </button>
+
                     </div>
 
+                    {/* ACTIVITY TABLE */}
                     <div className="activity-table-container">
+
                         {loading ? (
                             <div className="activity-message">
                                 Loading activity logs...
@@ -196,7 +255,11 @@ function AdminActivityLogs() {
                         ) : error ? (
                             <div className="activity-error">
                                 <p>{error}</p>
-                                <button onClick={fetchActivities}>
+
+                                <button
+                                    type="button"
+                                    onClick={fetchActivities}
+                                >
                                     Try Again
                                 </button>
                             </div>
@@ -206,13 +269,14 @@ function AdminActivityLogs() {
                             </div>
                         ) : (
                             <table className="activity-table">
+
                                 <thead>
                                     <tr>
                                         <th>#</th>
                                         <th>User Email</th>
                                         <th>Activity</th>
                                         <th>Description</th>
-                                        <th>Date & Time</th>
+                                        <th>Date &amp; Time</th>
                                     </tr>
                                 </thead>
 
@@ -227,7 +291,7 @@ function AdminActivityLogs() {
 
                                             <td>
                                                 <span
-                                                    className={`activity-badge ${getActivityClass(activity.activityType)}`}
+                                                    className={`activity-log-badge ${getActivityClass(activity.activityType)}`}
                                                 >
                                                     {activity.activityType || 'UNKNOWN'}
                                                 </span>
@@ -243,12 +307,16 @@ function AdminActivityLogs() {
                                         </tr>
                                     ))}
                                 </tbody>
+
                             </table>
                         )}
+
                     </div>
 
                 </section>
+
             </main>
+
         </div>
     );
 }

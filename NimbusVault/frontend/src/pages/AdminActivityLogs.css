@@ -1,10 +1,21 @@
 
-/* Activity Logs Page */
+/* ========================================
+   ADMIN ACTIVITY LOGS PAGE
+======================================== */
+
+/* PAGE CONTENT */
 
 .activity-content {
     width: 100%;
-    padding: 25px 30px 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 30px 35px 45px;
+    box-sizing: border-box;
 }
+
+/* ========================================
+   SUMMARY CARDS
+======================================== */
 
 .activity-summary {
     display: grid;
@@ -14,68 +25,79 @@
 }
 
 .activity-summary-card {
+    min-width: 0;
+    padding: 24px;
     background: #ffffff;
-    padding: 22px 25px;
+    border: 1px solid #eceef1;
     border-radius: 12px;
-    border: 1px solid #e8eaf0;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    box-sizing: border-box;
 }
 
 .activity-summary-card span {
-    color: #777f90;
+    color: #626b78;
     font-size: 14px;
-    font-weight: 500;
 }
 
 .activity-summary-card h2 {
-    margin: 12px 0 0;
-    color: #20283a;
-    font-size: 28px;
+    margin: 14px 0 0;
+    color: #202124;
+    font-size: 30px;
     font-weight: 700;
 }
 
-/* Toolbar */
+/* ========================================
+   SEARCH AND FILTER TOOLBAR
+======================================== */
 
 .activity-toolbar {
     display: flex;
     align-items: center;
-    gap: 15px;
-    margin-bottom: 20px;
+    gap: 14px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
 }
 
 .activity-toolbar input,
 .activity-toolbar select {
-    height: 44px;
+    height: 46px;
     padding: 0 14px;
-    border: 1px solid #dfe3eb;
-    border-radius: 8px;
+    border: 1px solid #dedfe4;
+    border-radius: 9px;
     background: #ffffff;
-    color: #303849;
+    color: #333333;
+    font-family: Arial, Helvetica, sans-serif;
     font-size: 14px;
     outline: none;
+    box-sizing: border-box;
 }
 
 .activity-toolbar input {
     flex: 1;
-    min-width: 180px;
+    min-width: 220px;
 }
 
 .activity-toolbar select {
-    min-width: 180px;
+    width: 190px;
     cursor: pointer;
 }
 
 .activity-toolbar input:focus,
 .activity-toolbar select:focus {
     border-color: #5146e5;
-    box-shadow: 0 0 0 3px rgba(81, 70, 229, 0.1);
+    box-shadow: 0 0 0 3px rgba(81, 70, 229, 0.10);
 }
 
+.activity-toolbar input::placeholder {
+    color: #858b95;
+}
+
+/* REFRESH BUTTON */
+
 .activity-refresh-button {
-    height: 44px;
-    padding: 0 22px;
+    height: 46px;
+    padding: 0 24px;
     border: none;
-    border-radius: 8px;
+    border-radius: 9px;
     background: #5146e5;
     color: #ffffff;
     font-size: 14px;
@@ -85,7 +107,7 @@
 }
 
 .activity-refresh-button:hover {
-    background: #4035c9;
+    background: #4035cf;
 }
 
 .activity-refresh-button:disabled {
@@ -93,168 +115,207 @@
     cursor: not-allowed;
 }
 
-/* Table */
+/* ========================================
+   ACTIVITY TABLE
+======================================== */
 
 .activity-table-container {
     width: 100%;
     overflow-x: auto;
     background: #ffffff;
-    border: 1px solid #e8eaf0;
+    border: 1px solid #eceef1;
     border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .activity-table {
     width: 100%;
+    min-width: 850px;
     border-collapse: collapse;
     text-align: left;
 }
 
-.activity-table thead {
-    background: #f8f9fc;
-}
-
 .activity-table th {
-    padding: 17px 18px;
-    color: #687184;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    padding: 18px 20px;
+    background: #fafbfc;
+    color: #69717e;
+    font-size: 13px;
+    font-weight: 600;
     white-space: nowrap;
-    border-bottom: 1px solid #e8eaf0;
 }
 
 .activity-table td {
-    padding: 17px 18px;
-    color: #424b5d;
+    padding: 18px 20px;
+    border-top: 1px solid #eef0f2;
+    color: #5f6671;
     font-size: 13px;
-    border-bottom: 1px solid #edf0f4;
     vertical-align: middle;
 }
 
-.activity-table tbody tr:last-child td {
-    border-bottom: none;
+.activity-table tbody tr {
+    transition: background 0.2s ease;
 }
 
 .activity-table tbody tr:hover {
-    background: #fafaff;
+    background: #fafbfe;
 }
 
 .activity-email {
     font-weight: 600;
-    color: #303849 !important;
     white-space: nowrap;
 }
 
 .activity-description {
     min-width: 220px;
-    max-width: 350px;
-    line-height: 1.5;
+    max-width: 400px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
 }
 
 .activity-date {
-    min-width: 190px;
     white-space: nowrap;
 }
 
-/* Activity Badges */
+/* ========================================
+   ACTIVITY BADGES
+======================================== */
 
 .activity-badge {
     display: inline-block;
     padding: 6px 11px;
     border-radius: 20px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
 }
 
 .activity-login {
     background: #e8f0ff;
-    color: #2563eb;
+    color: #2860c7;
 }
 
 .activity-upload {
-    background: #e5f8ed;
-    color: #16834a;
+    background: #e4f8ed;
+    color: #16864c;
 }
 
 .activity-download {
-    background: #e5f5ff;
-    color: #0876b9;
+    background: #eeeaff;
+    color: #6748d9;
 }
 
 .activity-share {
-    background: #f0eaff;
-    color: #7041c5;
+    background: #fff3df;
+    color: #a9650b;
 }
 
 .activity-delete {
-    background: #ffe9e9;
-    color: #d93636;
+    background: #fdeaea;
+    color: #c43d3d;
 }
 
 .activity-register {
-    background: #fff4dc;
-    color: #a66b00;
+    background: #e0f5f4;
+    color: #087e78;
 }
 
 .activity-default {
-    background: #eef0f4;
-    color: #596273;
+    background: #edf0f5;
+    color: #566174;
 }
 
-/* Loading, Error and Empty States */
+/* ========================================
+   LOADING, EMPTY AND ERROR STATES
+======================================== */
 
 .activity-message {
-    padding: 65px 20px;
+    padding: 45px 20px;
     text-align: center;
-    color: #81899a;
+    color: #747b86;
     font-size: 14px;
 }
 
 .activity-error {
-    padding: 45px 20px;
+    padding: 30px 20px;
+    color: #b42323;
     text-align: center;
-    color: #d93636;
-}
-
-.activity-error p {
-    margin-bottom: 15px;
     font-size: 14px;
 }
 
+.activity-error p {
+    margin: 0 0 15px;
+}
+
 .activity-error button {
-    padding: 10px 20px;
+    padding: 10px 22px;
     border: none;
-    border-radius: 7px;
+    border-radius: 8px;
     background: #5146e5;
     color: #ffffff;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 }
 
-/* Responsive */
+.activity-error button:hover {
+    background: #4035cf;
+}
 
-@media (max-width: 768px) {
+/* ========================================
+   RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 1100px) {
     .activity-content {
-        padding: 20px 15px 30px;
+        padding: 25px 22px;
+    }
+}
+
+@media (max-width: 750px) {
+    .activity-content {
+        padding: 22px 18px;
+    }
+
+    .activity-summary-card {
+        padding: 20px;
+    }
+
+    .activity-toolbar input {
+        min-width: 180px;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .activity-content {
+        width: 100%;
+        padding: 20px 16px;
     }
 
     .activity-summary {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 14px;
+    }
+
+    .activity-summary-card {
+        padding: 18px;
+    }
+
+    .activity-summary-card h2 {
+        font-size: 27px;
     }
 
     .activity-toolbar {
         flex-direction: column;
         align-items: stretch;
+        gap: 12px;
     }
 
     .activity-toolbar input,
     .activity-toolbar select,
     .activity-refresh-button {
         width: 100%;
+        min-width: 0;
     }
 
     .activity-table {
@@ -262,12 +323,14 @@
     }
 }
 
-@media (max-width: 480px) {
-    .activity-summary-card {
-        padding: 18px;
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+    .activity-content {
+        padding: 18px 12px;
     }
 
-    .activity-summary-card h2 {
-        font-size: 24px;
+    .activity-summary-card {
+        padding: 16px;
     }
 }
