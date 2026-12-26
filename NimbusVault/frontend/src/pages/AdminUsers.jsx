@@ -22,10 +22,14 @@ function AdminUsers() {
     const [savingQuota, setSavingQuota] = useState(false);
     const [quotaError, setQuotaError] = useState('');
 
-    // ADMIN INFORMATION
+    // GET CURRENTLY LOGGED-IN ADMIN
     const storedUser = useMemo(() => {
         try {
-            return JSON.parse(sessionStorage.getItem('user') || '{}');
+            const userData =
+                sessionStorage.getItem('user') ||
+                localStorage.getItem('user');
+
+            return userData ? JSON.parse(userData) : {};
         } catch {
             return {};
         }
@@ -35,6 +39,7 @@ function AdminUsers() {
         storedUser.name ||
         storedUser.fullName ||
         storedUser.username ||
+        storedUser.email ||
         'Administrator';
 
     const adminInitial = adminName.charAt(0).toUpperCase();
@@ -46,6 +51,7 @@ function AdminUsers() {
             setError('');
 
             const response = await apiRequest('/admin/users');
+
             setUsers(Array.isArray(response) ? response : []);
         } catch (err) {
             setError(err.message || 'Unable to load users.');
@@ -73,15 +79,19 @@ function AdminUsers() {
                 case 'ENABLED':
                     matchesFilter = Boolean(user.enabled);
                     break;
+
                 case 'DISABLED':
                     matchesFilter = !user.enabled;
                     break;
+
                 case 'ADMINS':
                     matchesFilter = user.role === 'ADMIN';
                     break;
+
                 case 'NOT_VERIFIED':
                     matchesFilter = !user.emailVerified;
                     break;
+
                 default:
                     matchesFilter = true;
             }
@@ -162,6 +172,42 @@ function AdminUsers() {
             await loadUsers();
         } catch (err) {
             setError(err.message || `Unable to ${action} user.`);
+        } finally {
+            setUpdatingUserId(null);
+        }
+    }
+
+    // PROMOTE / DEMOTE USER ROLE
+    async function handleRoleChange(user) {
+        const isAdmin = user.role === 'ADMIN';
+        const action = isAdmin ? 'demote' : 'promote';
+        const newRole = isAdmin ? 'USER' : 'ADMIN';
+
+        const confirmed = window.confirm(
+            `Are you sure you want to change ${user.name || 'this user'}'s role from ${user.role || 'USER'} to ${newRole}?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setUpdatingUserId(user.id);
+            setError('');
+            setMessage('');
+
+            const response = await apiRequest(
+                `/admin/users/${user.id}/${action}`,
+                { method: 'PUT' }
+            );
+
+            setMessage(
+                typeof response === 'string'
+                    ? response
+                    : `User role successfully changed to ${newRole}.`
+            );
+
+            await loadUsers();
+        } catch (err) {
+            setError(err.message || `Unable to change user role to ${newRole}.`);
         } finally {
             setUpdatingUserId(null);
         }
@@ -467,7 +513,17 @@ function AdminUsers() {
                                                         </div>
                                                     </td>
 
-                                                    <td>{user.role || 'USER'}</td>
+                                                    <td>
+                                                        <span
+                                                            className={`users-role-badge ${
+                                                                user.role === 'ADMIN'
+                                                                    ? 'admin'
+                                                                    : 'user'
+                                                            }`}
+                                                        >
+                                                            {user.role || 'USER'}
+                                                        </span>
+                                                    </td>
 
                                                     <td>
                                                         <span
@@ -537,11 +593,35 @@ function AdminUsers() {
                                                             <button
                                                                 type="button"
                                                                 className="users-quota-button"
+                                                                disabled={
+                                                                    updatingUserId === user.id
+                                                                }
                                                                 onClick={() =>
                                                                     openQuotaModal(user)
                                                                 }
                                                             >
                                                                 Change quota
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                className={`users-role-button ${
+                                                                    user.role === 'ADMIN'
+                                                                        ? 'demote'
+                                                                        : 'promote'
+                                                                }`}
+                                                                disabled={
+                                                                    updatingUserId === user.id
+                                                                }
+                                                                onClick={() =>
+                                                                    handleRoleChange(user)
+                                                                }
+                                                            >
+                                                                {updatingUserId === user.id
+                                                                    ? 'Please wait...'
+                                                                    : user.role === 'ADMIN'
+                                                                        ? 'Demote to USER'
+                                                                        : 'Promote to ADMIN'}
                                                             </button>
 
                                                         </div>
