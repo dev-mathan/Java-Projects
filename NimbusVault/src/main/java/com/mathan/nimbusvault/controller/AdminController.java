@@ -159,6 +159,22 @@ public class AdminController {
 
         return adminService.promoteUserToAdmin(userId);
     }
+    
+ // =========================================================
+ // DEMOTE ADMIN TO USER
+ // =========================================================
+
+ @Operation(
+     summary = "Demote ADMIN to USER",
+     description = "Changes an ADMIN account to a regular USER account. ADMIN access required."
+ )
+ @PutMapping("/users/{userId}/demote")
+ public String demoteAdminToUser(
+         @Parameter(description = "UUID of the admin to demote", required = true)
+         @PathVariable UUID userId) {
+
+     return adminService.demoteAdminToUser(userId);
+ }
 
     // =========================================================
     // STORAGE QUOTA REQUEST

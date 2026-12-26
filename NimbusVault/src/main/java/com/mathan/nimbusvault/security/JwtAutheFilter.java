@@ -49,7 +49,6 @@ public class JwtAutheFilter extends OncePerRequestFilter {
         String requestId = UUID.randomUUID().toString();
 
         MDC.put("requestId", requestId);
-
         response.setHeader("X-Request-ID", requestId);
 
         try {
@@ -61,6 +60,7 @@ public class JwtAutheFilter extends OncePerRequestFilter {
                 String token = authHeader.substring(7);
 
                 try {
+
                     String email = jwtService.extractEmail(token);
 
                     if (email != null &&
@@ -71,7 +71,8 @@ public class JwtAutheFilter extends OncePerRequestFilter {
                                 userDetailsService.loadUserByUsername(email);
 
                         if (jwtService.isTokenValid(
-                                token, userDetails.getUsername())) {
+                                token, userDetails.getUsername())
+                                && userDetails.isEnabled()) {
 
                             UsernamePasswordAuthenticationToken authentication =
                                     new UsernamePasswordAuthenticationToken(
@@ -104,14 +105,18 @@ public class JwtAutheFilter extends OncePerRequestFilter {
             if (authentication != null && authentication.isAuthenticated()) {
 
                 try {
+
                     userId = userRepository
                             .findByEmail(authentication.getName())
                             .map(user -> user.getId().toString())
                             .orElse("UNKNOWN");
 
                 } catch (RuntimeException e) {
-                    log.warn("Unable to retrieve user ID for request {}",
+
+                    log.warn(
+                            "Unable to retrieve user ID for request {}",
                             requestId);
+
                     userId = "UNKNOWN";
                 }
             }
@@ -128,8 +133,7 @@ public class JwtAutheFilter extends OncePerRequestFilter {
                     MDC.get("userId"),
                     request.getMethod(),
                     request.getRequestURI(),
-                    response.getStatus()
-            );
+                    response.getStatus());
 
             MDC.clear();
         }

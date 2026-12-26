@@ -79,6 +79,10 @@ public class AdminService {
         return "User storage quota updated successfully";
     }
 
+    // =========================================================
+    // PROMOTE USER TO ADMIN
+    // =========================================================
+
     @Transactional
     public String promoteUserToAdmin(UUID userId) {
 
@@ -105,12 +109,50 @@ public class AdminService {
         return "User promoted to ADMIN successfully";
     }
 
+    // =========================================================
+    // DEMOTE ADMIN TO USER
+    // =========================================================
+
+    @Transactional
+    public String demoteAdminToUser(UUID userId) {
+
+        User user = findUser(userId);
+
+        if (user.getRole() != Role.ADMIN) {
+            throw new IllegalArgumentException(
+                    "User is not an ADMIN");
+        }
+
+        long adminCount = userRepository.findAll()
+                .stream()
+                .filter(existingUser -> existingUser.getRole() == Role.ADMIN)
+                .count();
+
+        if (adminCount <= 1) {
+            throw new IllegalArgumentException(
+                    "Cannot demote the last ADMIN account");
+        }
+
+        user.setRole(Role.USER);
+        userRepository.save(user);
+
+        return "ADMIN successfully demoted to USER";
+    }
+
+    // =========================================================
+    // FIND USER
+    // =========================================================
+
     private User findUser(UUID userId) {
 
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with ID: " + userId));
     }
+
+    // =========================================================
+    // MAP RESPONSE
+    // =========================================================
 
     private AdminUserResponse mapToResponse(User user) {
 
