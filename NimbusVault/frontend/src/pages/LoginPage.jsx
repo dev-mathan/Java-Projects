@@ -4,24 +4,25 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import './LoginPage.css';
 
+const API_BASE_URL = 'http://localhost:8080/api/v1';
+
 function LoginPage() {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(location.state?.email || '');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [errors, setErrors] = useState({});
-    const [message, setMessage] = useState('');
+    const [message, setMessage] = useState(
+        location.state?.message || ''
+    );
 
-    // READ API RESPONSE SAFELY
     async function readResponse(response) {
         const responseText = await response.text();
 
-        if (!responseText) {
-            return {};
-        }
+        if (!responseText) return {};
 
         try {
             return JSON.parse(responseText);
@@ -30,18 +31,13 @@ function LoginPage() {
         }
     }
 
-    // VALIDATE LOGIN FORM
     function validateForm() {
         const newErrors = {};
 
         if (!email.trim()) {
             newErrors.email = 'Please enter your email address.';
-        } else {
-            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-            if (!emailPattern.test(email.trim())) {
-                newErrors.email = 'Please enter a valid email address.';
-            }
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            newErrors.email = 'Please enter a valid email address.';
         }
 
         if (!password) {
@@ -49,131 +45,109 @@ function LoginPage() {
         }
 
         setErrors(newErrors);
-
         return Object.keys(newErrors).length === 0;
     }
 
-    // FETCH LOGGED-IN USER PROFILE
-    async function fetchUserProfile(accessToken) {
-        const response = await fetch(
-            'http://localhost:8080/api/v1/users/me',
-            {
-                method: 'GET',
-                headers: {
-                    Authorization: `Bearer ${accessToken}`,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        const data = await readResponse(response);
-
-        if (!response.ok) {
-            throw new Error(
-                data.message || 'Unable to fetch user profile.'
-            );
-        }
-
-        if (!data.role) {
-            throw new Error('User role was not found.');
-        }
-
-        // STORE THE ACTUAL LOGGED-IN USER PROFILE
-        localStorage.setItem('user', JSON.stringify(data));
-
-        // GET ORIGINAL REQUESTED URL
-        const from = location.state?.from;
-        const requestedPath = from?.pathname || '';
-
-        const requestedDestination =
-            requestedPath +
-            (from?.search || '') +
-            (from?.hash || '');
-
-        // REDIRECT BASED ON ROLE
-        if (data.role === 'ADMIN') {
-            navigate(
-                requestedPath.startsWith('/admin/')
-                    ? requestedDestination
-                    : '/admin/dashboard',
-                { replace: true }
-            );
-        } else if (data.role === 'USER') {
-            navigate(
-                requestedPath.startsWith('/user/')
-                    ? requestedDestination
-                    : '/user/dashboard',
-                { replace: true }
-            );
-        } else {
-            throw new Error('Invalid user role.');
-        }
-    }
-
-    // COMPLETE LOGIN
     async function completeLogin(data) {
         if (!data.accessToken || !data.refreshToken) {
-            throw new Error(
-                'Authentication tokens were not received.'
-            );
+            throw new Error('Authentication tokens were not received.');
         }
 
-        // STORE TOKENS
+        // Always use localStorage.
         localStorage.setItem('accessToken', data.accessToken);
         localStorage.setItem('refreshToken', data.refreshToken);
 
         try {
-            await fetchUserProfile(data.accessToken);
+            const response = await fetch(
+                `${API_BASE_URL}/users/me`,
+                {
+                    method: 'GET',
+                    headers: {
+                        Authorization: `Bearer ${data.accessToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+
+            const user = await readResponse(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    user.message || 'Unable to fetch user profile.'
+                );
+            }
+
+            if (!user.role) {
+                throw new Error('User role was not found.');
+            }
+
+            localStorage.setItem('user', JSON.stringify(user));
+
+            const from = location.state?.from;
+            const requestedPath = from?.pathname || '';
+
+            const requestedDestination =
+                requestedPath +
+                (from?.search || '') +
+                (from?.hash || '');
+
+            if (user.role === 'ADMIN') {
+                navigate(
+                    requestedPath.startsWith('/admin/')
+                        ? requestedDestination
+                        : '/admin/dashboard',
+                    { replace: true }
+                );
+            } else if (user.role === 'USER') {
+                navigate(
+                    requestedPath.startsWith('/user/')
+                        ? requestedDestination
+                        : '/user/dashboard',
+                    { replace: true }
+                );
+            } else {
+                throw new Error('Invalid user role.');
+            }
         } catch (error) {
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
             localStorage.removeItem('user');
-
             throw error;
         }
     }
 
-    // EMAIL CHANGE
     function handleEmailChange(event) {
         setEmail(event.target.value);
-
         setErrors(previous => ({
             ...previous,
             email: '',
             password: ''
         }));
-
         setMessage('');
     }
 
-    // PASSWORD CHANGE
     function handlePasswordChange(event) {
         setPassword(event.target.value);
-
         setErrors(previous => ({
             ...previous,
             password: ''
         }));
-
         setMessage('');
     }
 
-    // LOGIN
     async function handleLogin(event) {
         event.preventDefault();
 
         setErrors({});
         setMessage('');
 
-        if (!validateForm()) {
-            return;
-        }
+        if (!validateForm()) return;
 
         setIsLoading(true);
 
         try {
             const response = await fetch(
-                'http://localhost:8080/api/v1/auth/login',
+                `${API_BASE_URL}/auth/login`,
                 {
                     method: 'POST',
                     headers: {
@@ -190,10 +164,8 @@ function LoginPage() {
 
             if (response.status === 401) {
                 setErrors({
-                    password:
-                        'Invalid email or password. Please try again.'
+                    password: 'Invalid email or password. Please try again.'
                 });
-
                 return;
             }
 
@@ -206,16 +178,11 @@ function LoginPage() {
             await completeLogin(data);
 
         } catch (error) {
-            if (error instanceof TypeError) {
-                setMessage(
-                    'Unable to connect to server. Please try again.'
-                );
-            } else {
-                setMessage(
-                    error.message ||
-                    'Something went wrong. Please try again.'
-                );
-            }
+            setMessage(
+                error instanceof TypeError
+                    ? 'Unable to connect to server. Please try again.'
+                    : error.message || 'Something went wrong.'
+            );
         } finally {
             setIsLoading(false);
         }
@@ -225,7 +192,6 @@ function LoginPage() {
         <main className="login-page">
             <div className="login-card">
 
-                {/* LEFT SECTION */}
                 <section className="login-left">
                     <div className="login-brand">
                         <span className="brand-icon">◇</span>
@@ -236,11 +202,10 @@ function LoginPage() {
                         <h1>
                             Your Files. Securely Stored. Always Accessible.
                         </h1>
-
                         <p>
                             Store, manage, and share your files effortlessly
                             with NimbusVault. Access your important documents
-                            anytime, anywhere, with secure cloud storage.
+                            anytime, anywhere.
                         </p>
                     </div>
 
@@ -249,7 +214,6 @@ function LoginPage() {
                     </div>
                 </section>
 
-                {/* RIGHT SECTION */}
                 <section className="login-right">
                     <div className="login-form-container">
 
@@ -259,14 +223,11 @@ function LoginPage() {
                             Sign in to access your NimbusVault account.
                         </p>
 
-                        {/* LOGIN FORM */}
                         <form
                             className="login-form"
                             onSubmit={handleLogin}
                             noValidate
                         >
-
-                            {/* EMAIL */}
                             <div className="login-field">
                                 <label htmlFor="login-email">
                                     Email Address
@@ -279,60 +240,33 @@ function LoginPage() {
                                     value={email}
                                     onChange={handleEmailChange}
                                     autoComplete="email"
-                                    className={
-                                        errors.email ? 'input-error' : ''
-                                    }
+                                    className={errors.email ? 'input-error' : ''}
                                     aria-invalid={Boolean(errors.email)}
-                                    aria-describedby={
-                                        errors.email
-                                            ? 'login-email-error'
-                                            : undefined
-                                    }
                                 />
 
                                 {errors.email && (
-                                    <p
-                                        className="field-error"
-                                        id="login-email-error"
-                                    >
+                                    <p className="field-error">
                                         {errors.email}
                                     </p>
                                 )}
                             </div>
 
-                            {/* PASSWORD */}
                             <div className="login-field">
                                 <label htmlFor="login-password">
                                     Password
                                 </label>
 
-                                <div
-                                    className={`password-wrapper ${
-                                        errors.password ? 'input-error' : ''
-                                    }`}
-                                >
+                                <div className={`password-wrapper ${
+                                    errors.password ? 'input-error' : ''
+                                }`}>
                                     <input
                                         id="login-password"
-                                        type={
-                                            showPassword
-                                                ? 'text'
-                                                : 'password'
-                                        }
+                                        type={showPassword ? 'text' : 'password'}
                                         placeholder="Enter your password"
                                         value={password}
                                         onChange={handlePasswordChange}
                                         autoComplete="current-password"
-                                        className={
-                                            errors.password
-                                                ? 'input-error'
-                                                : ''
-                                        }
                                         aria-invalid={Boolean(errors.password)}
-                                        aria-describedby={
-                                            errors.password
-                                                ? 'login-password-error'
-                                                : undefined
-                                        }
                                     />
 
                                     <button
@@ -354,53 +288,36 @@ function LoginPage() {
                                 </div>
 
                                 {errors.password && (
-                                    <p
-                                        className="field-error"
-                                        id="login-password-error"
-                                        role="alert"
-                                    >
+                                    <p className="field-error" role="alert">
                                         {errors.password}
                                     </p>
                                 )}
                             </div>
 
-                            {/* FORGOT PASSWORD */}
                             <div className="forgot-password">
                                 <Link to="/forgot-password">
                                     Forgot password?
                                 </Link>
                             </div>
 
-                            {/* LOGIN BUTTON */}
                             <button
                                 type="submit"
                                 className="login-button"
                                 disabled={isLoading}
                             >
-                                {isLoading
-                                    ? 'Please wait...'
-                                    : 'Sign in'}
+                                {isLoading ? 'Please wait...' : 'Sign in'}
                             </button>
                         </form>
 
-                        {/* GENERAL ERROR */}
                         {message && (
-                            <p
-                                className="login-message"
-                                role="alert"
-                                aria-live="assertive"
-                            >
+                            <p className="login-message" role="alert">
                                 {message}
                             </p>
                         )}
 
-                        {/* REGISTER LINK */}
                         <p className="register-text">
                             Don't have an account?
-
-                            <Link to="/register">
-                                {' '}Create account
-                            </Link>
+                            <Link to="/register"> Create account</Link>
                         </p>
                     </div>
                 </section>

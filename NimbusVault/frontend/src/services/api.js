@@ -1,159 +1,174 @@
 
 const API_BASE_URL = 'http://localhost:8080/api/v1';
 
-// Prevent multiple simultaneous token refresh requests.
 let refreshPromise = null;
 
-// Refresh the access token.
-async function refreshAccessToken() {
-    if (refreshPromise) {
-        return refreshPromise;
+// Get authentication tokens
+const getAccessToken = () => localStorage.getItem('accessToken');
+const getRefreshToken = () => localStorage.getItem('refreshToken');
+
+// Save authentication tokens
+const saveTokens = (accessToken, refreshToken) => {
+    if (accessToken) {
+        localStorage.setItem('accessToken', accessToken);
     }
 
-    refreshPromise = (async () => {
-        const refreshToken = sessionStorage.getItem('refreshToken');
-
-        if (!refreshToken) {
-            throw new Error('Refresh token not found.');
-        }
-
-        const response = await fetch(
-            `${API_BASE_URL}/auth/refresh-token`,
-            {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ refreshToken })
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error('Refresh token expired or invalid.');
-        }
-
-        const data = await response.json();
-
-        if (!data.accessToken || !data.refreshToken) {
-            throw new Error('Invalid refresh response.');
-        }
-
-        sessionStorage.setItem('accessToken', data.accessToken);
-        sessionStorage.setItem('refreshToken', data.refreshToken);
-
-        return data.accessToken;
-    })();
-
-    try {
-        return await refreshPromise;
-    } finally {
-        refreshPromise = null;
+    if (refreshToken) {
+        localStorage.setItem('refreshToken', refreshToken);
     }
-}
+};
 
-// Clear authentication data for the current tab only.
-function clearAuthentication() {
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('refreshToken');
-    sessionStorage.removeItem('user');
-}
+// Clear only NimbusVault authentication data
+const clearAuthentication = () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+};
 
-// Logout the current tab's user.
-export function logout() {
+// Redirect to login
+const redirectToLogin = () => {
     clearAuthentication();
-    window.location.replace('/login');
-}
 
-// Redirect to login while preserving the current URL.
-function redirectToLogin() {
-    const currentPath =
-        window.location.pathname +
-        window.location.search +
-        window.location.hash;
+    if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+    }
+};
 
-    const loginUrl = `/login?returnUrl=${encodeURIComponent(currentPath)}`;
+// Refresh access token
+const refreshAccessToken = async () => {
+    const refreshToken = getRefreshToken();
 
-    window.location.replace(loginUrl);
-}
-
-// Common API request.
-export async function apiRequest(endpoint, options = {}) {
-    let accessToken = sessionStorage.getItem('accessToken');
-
-    if (!accessToken) {
-        throw new Error('Your session has expired. Please log in again.');
+    if (!refreshToken) {
+        throw new Error('Refresh token is missing.');
     }
 
-    const makeRequest = (token) => {
-        const headers = new Headers(options.headers || {});
+    const response = await fetch(
+        `${API_BASE_URL}/auth/refresh-token`,
+        {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                refreshToken,
+            }),
+        }
+    );
 
-        headers.set('Authorization', `Bearer ${token}`);
+    if (!response.ok) {
+        throw new Error('Unable to refresh authentication token.');
+    }
+
+    const data = await response.json();
+
+    if (!data.accessToken) {
+        throw new Error('Access token was not returned.');
+    }
+
+    saveTokens(data.accessToken, data.refreshToken || refreshToken);
+
+    return data.accessToken;
+};
+
+// Main API request function
+const apiRequest = async (endpoint, options = {}) => {
+    const {
+        headers: customHeaders = {},
+        ...requestOptions
+    } = options;
+
+    const makeRequest = async (token) => {
+        const headers = {
+            ...customHeaders,
+        };
+
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const isFormData = requestOptions.body instanceof FormData;
+
+        if (!isFormData && requestOptions.body !== undefined &&
+            !headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+        }
 
         return fetch(`${API_BASE_URL}${endpoint}`, {
-            ...options,
-            headers
+            ...requestOptions,
+            headers,
         });
     };
 
-    // First request.
+    let accessToken = getAccessToken();
+
+    if (!accessToken) {
+        redirectToLogin();
+        throw new Error('Your session has expired. Please log in again.');
+    }
+
     let response = await makeRequest(accessToken);
 
-    // Refresh token if access token has expired.
-    if (response.status === 401) {
+    // If unauthorized, try refreshing the access token once
+    if (response.status === 401 && endpoint !== '/auth/refresh-token') {
         try {
-            accessToken = await refreshAccessToken();
-
-            // Retry original request.
-            response = await makeRequest(accessToken);
-
-            if (response.status === 401) {
-                throw new Error('Authentication failed after token refresh.');
+            if (!refreshPromise) {
+                refreshPromise = refreshAccessToken().finally(() => {
+                    refreshPromise = null;
+                });
             }
-        } catch (error) {
-            clearAuthentication();
-            redirectToLogin();
 
-            throw new Error('Session expired. Please log in again.');
+            accessToken = await refreshPromise;
+            response = await makeRequest(accessToken);
+        } catch (error) {
+            redirectToLogin();
+            throw new Error('Your session has expired. Please log in again.');
         }
     }
 
-    // Handle API errors.
-    if (!response.ok) {
-        const errorText = await response.text();
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error('Your session has expired. Please log in again.');
+    }
 
-        let errorMessage = 'Something went wrong.';
+    if (!response.ok) {
+        let errorMessage = `Request failed with status ${response.status}`;
 
         try {
-            const errorData = JSON.parse(errorText);
-
+            const errorData = await response.json();
             errorMessage =
                 errorData.message ||
                 errorData.error ||
-                errorData.detail ||
                 errorMessage;
         } catch {
-            if (errorText) {
-                errorMessage = errorText;
-            }
+            // Keep the default error message
         }
 
         throw new Error(errorMessage);
     }
 
-    // No content response.
+    // Handle responses with no content
     if (response.status === 204) {
         return null;
     }
 
-    // Return JSON responses as JavaScript objects.
+    // Return Blob for file downloads when requested
+    if (options.responseType === 'blob') {
+        return response.blob();
+    }
+
     const contentType = response.headers.get('content-type');
 
-    if (contentType?.includes('application/json')) {
+    if (contentType && contentType.includes('application/json')) {
         return response.json();
     }
 
-    // Return file responses as raw Response objects.
     return response;
-}
+};
+
+// Logout
+export const logout = () => {
+    clearAuthentication();
+    window.location.href = '/login';
+};
 
 export default apiRequest;

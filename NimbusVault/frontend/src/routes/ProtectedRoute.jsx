@@ -2,14 +2,11 @@
 import { Navigate, useLocation } from 'react-router-dom';
 
 function ProtectedRoute({ allowedRoles = [], children }) {
-
     const location = useLocation();
 
-    // Get authentication data for the current tab
-    const accessToken = sessionStorage.getItem('accessToken');
-    const storedUser = sessionStorage.getItem('user');
+    const accessToken = localStorage.getItem('accessToken');
+    const storedUser = localStorage.getItem('user');
 
-    // Check login status
     if (!accessToken || !storedUser) {
         return (
             <Navigate
@@ -22,20 +19,19 @@ function ProtectedRoute({ allowedRoles = [], children }) {
 
     let user;
 
-    // Validate stored user data
     try {
         user = JSON.parse(storedUser);
 
-        if (!user || !['USER', 'ADMIN'].includes(user.role)) {
-            throw new Error('Invalid user data');
+        if (
+            !user ||
+            !['USER', 'ADMIN'].includes(user.role)
+        ) {
+            throw new Error('Invalid user data.');
         }
-
-    } catch (error) {
-
-        // Clear authentication data for this tab only
-        sessionStorage.removeItem('accessToken');
-        sessionStorage.removeItem('refreshToken');
-        sessionStorage.removeItem('user');
+    } catch {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
 
         return (
             <Navigate
@@ -46,9 +42,7 @@ function ProtectedRoute({ allowedRoles = [], children }) {
         );
     }
 
-    // Check user role
     if (!allowedRoles.includes(user.role)) {
-
         if (user.role === 'ADMIN') {
             return <Navigate to="/admin/dashboard" replace />;
         }
@@ -60,7 +54,6 @@ function ProtectedRoute({ allowedRoles = [], children }) {
         return <Navigate to="/login" replace />;
     }
 
-    // Authorized user
     return children;
 }
 

@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import './RegisterPage.css';
 
-function RegisterPage() {
+const API_BASE_URL = 'http://localhost:8080/api/v1';
 
+function RegisterPage() {
     const navigate = useNavigate();
     const googleButtonRef = useRef(null);
 
@@ -21,9 +22,7 @@ function RegisterPage() {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
 
-    // VALIDATE REGISTRATION FORM
-    const validateForm = () => {
-
+    function validateForm() {
         const newErrors = {};
 
         if (!username.trim()) {
@@ -52,48 +51,49 @@ function RegisterPage() {
         } else if (password.length < 8) {
             newErrors.password = 'Minimum 8 characters required.';
         } else if (!/[A-Z]/.test(password)) {
-            newErrors.password =
-                'Include at least one uppercase letter (A-Z).';
+            newErrors.password = 'Include at least one uppercase letter.';
         } else if (!/[a-z]/.test(password)) {
-            newErrors.password =
-                'Include at least one lowercase letter (a-z).';
+            newErrors.password = 'Include at least one lowercase letter.';
         } else if (!/[0-9]/.test(password)) {
-            newErrors.password =
-                'Include at least one number (0-9).';
+            newErrors.password = 'Include at least one number.';
         } else if (!/[^A-Za-z0-9]/.test(password)) {
-            newErrors.password =
-                'Include at least one special character (!@#$%).';
+            newErrors.password = 'Include at least one special character.';
         }
 
         if (!confirmPassword) {
-            newErrors.confirmPassword =
-                'Please confirm your password.';
+            newErrors.confirmPassword = 'Please confirm your password.';
         } else if (password !== confirmPassword) {
-            newErrors.confirmPassword =
-                'Passwords do not match.';
+            newErrors.confirmPassword = 'Passwords do not match.';
         }
 
         setErrors(newErrors);
-
         return Object.keys(newErrors).length === 0;
-    };
+    }
 
-    // REGISTER USING EMAIL AND PASSWORD
-    const handleRegister = async (event) => {
+    async function readResponse(response) {
+        const text = await response.text();
 
-        event.preventDefault();
-
-        if (!validateForm()) {
-            return;
-        }
+        if (!text) return {};
 
         try {
+            return JSON.parse(text);
+        } catch {
+            return { message: text };
+        }
+    }
 
+    // EMAIL AND PASSWORD REGISTRATION
+    async function handleRegister(event) {
+        event.preventDefault();
+
+        if (!validateForm()) return;
+
+        try {
             setLoading(true);
             setErrors({});
 
             const response = await fetch(
-                'http://localhost:8080/api/v1/auth/register',
+                `${API_BASE_URL}/auth/register`,
                 {
                     method: 'POST',
                     headers: {
@@ -103,35 +103,20 @@ function RegisterPage() {
                         name: username.trim(),
                         email: email.trim(),
                         mobileNumber: mobileNumber.trim(),
-                        password: password
+                        password
                     })
                 }
             );
 
-            const responseText = await response.text();
-
-            let data = {};
-
-            try {
-                data = responseText ? JSON.parse(responseText) : {};
-            } catch {
-                data = { message: responseText };
-            }
+            const data = await readResponse(response);
 
             if (!response.ok) {
-
-                const errorMessage =
+                throw new Error(
                     data.message ||
                     data.error ||
-                    data.detail ||
-                    'Registration failed. Please try again.';
-
-                setErrors({ form: errorMessage });
-                return;
+                    'Registration failed. Please try again.'
+                );
             }
-
-            // REGISTRATION SUCCESS
-            // REDIRECT TO LOGIN PAGE
 
             navigate('/login', {
                 state: {
@@ -142,36 +127,27 @@ function RegisterPage() {
             });
 
         } catch (error) {
-
-            console.error('Registration error:', error);
-
-            if (error instanceof TypeError) {
-                setErrors({
-                    form: 'Unable to connect to NimbusVault. Please try again.'
-                });
-            } else {
-                setErrors({
-                    form: error.message || 'Something went wrong.'
-                });
-            }
-
+            setErrors({
+                form: error.message ||
+                    'Unable to register. Please try again.'
+            });
         } finally {
             setLoading(false);
         }
-    };
+    }
 
-    // GOOGLE LOGIN AND REGISTRATION
-    const handleGoogleLogin = async (response) => {
-
+    // GOOGLE SIGN-IN AND REGISTRATION
+    async function handleGoogleLogin(response) {
         try {
-
             setLoading(true);
             setErrors({});
 
-            // SEND GOOGLE ID TOKEN TO BACKEND
+            if (!response?.credential) {
+                throw new Error('Google ID token was not received.');
+            }
 
             const result = await fetch(
-                'http://localhost:8080/api/v1/auth/google',
+                `${API_BASE_URL}/auth/google`,
                 {
                     method: 'POST',
                     headers: {
@@ -183,15 +159,7 @@ function RegisterPage() {
                 }
             );
 
-            const responseText = await result.text();
-
-            let data = {};
-
-            try {
-                data = responseText ? JSON.parse(responseText) : {};
-            } catch {
-                data = { message: responseText };
-            }
+            const data = await readResponse(result);
 
             if (!result.ok) {
                 throw new Error(
@@ -201,56 +169,33 @@ function RegisterPage() {
                 );
             }
 
-            // CHECK AUTHENTICATION TOKENS
-
             if (!data.accessToken || !data.refreshToken) {
                 throw new Error(
                     'Authentication tokens were not received.'
                 );
             }
 
-            // SAVE JWT TOKENS IN SESSION STORAGE
-            // SESSION STORAGE IS ISOLATED PER TAB
-
-            sessionStorage.setItem(
-                'accessToken',
-                data.accessToken
-            );
-
-            sessionStorage.setItem(
-                'refreshToken',
-                data.refreshToken
-            );
+            // Save tokens in localStorage.
+            localStorage.setItem('accessToken', data.accessToken);
+            localStorage.setItem('refreshToken', data.refreshToken);
 
             try {
-
-                // FETCH LOGGED-IN USER PROFILE
-
                 const profileResponse = await fetch(
-                    'http://localhost:8080/api/v1/users/me',
+                    `${API_BASE_URL}/users/me`,
                     {
                         method: 'GET',
                         headers: {
-                            'Authorization': `Bearer ${data.accessToken}`,
+                            Authorization: `Bearer ${data.accessToken}`,
                             'Content-Type': 'application/json'
                         }
                     }
                 );
 
-                const profileText = await profileResponse.text();
-
-                let user = {};
-
-                try {
-                    user = profileText ? JSON.parse(profileText) : {};
-                } catch {
-                    user = { message: profileText };
-                }
+                const user = await readResponse(profileResponse);
 
                 if (!profileResponse.ok) {
                     throw new Error(
-                        user.message ||
-                        'Unable to fetch user profile.'
+                        user.message || 'Unable to fetch user profile.'
                     );
                 }
 
@@ -258,88 +203,60 @@ function RegisterPage() {
                     throw new Error('User role was not found.');
                 }
 
-                // SAVE USER INFORMATION IN SESSION STORAGE
-
-                sessionStorage.setItem(
-                    'user',
-                    JSON.stringify(user)
-                );
-
-                // REDIRECT BASED ON BACKEND ROLE
+                // Save profile in localStorage.
+                localStorage.setItem('user', JSON.stringify(user));
 
                 if (user.role === 'ADMIN') {
-
-                    navigate('/admin/dashboard', {
-                        replace: true
-                    });
-
+                    navigate('/admin/dashboard', { replace: true });
                 } else if (user.role === 'USER') {
-
-                    navigate('/user/dashboard', {
-                        replace: true
-                    });
-
+                    navigate('/user/dashboard', { replace: true });
                 } else {
-
                     throw new Error('Invalid user role.');
-
                 }
 
             } catch (error) {
-
-                // CLEAR INCOMPLETE LOGIN DATA FOR CURRENT TAB
-
-                sessionStorage.removeItem('accessToken');
-                sessionStorage.removeItem('refreshToken');
-                sessionStorage.removeItem('user');
-
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
                 throw error;
             }
 
         } catch (error) {
-
             console.error('Google authentication error:', error);
 
             setErrors({
                 form: error.message ||
                     'Google authentication failed. Please try again.'
             });
-
         } finally {
-
             setLoading(false);
-
         }
-    };
+    }
 
     // INITIALIZE GOOGLE IDENTITY SERVICES
-
     useEffect(() => {
-
         let interval;
 
-        const initializeGoogleSignIn = () => {
-
-            if (
-                !window.google ||
-                !googleButtonRef.current
-            ) {
+        function initializeGoogleSignIn() {
+            if (!window.google || !googleButtonRef.current) {
                 return false;
             }
 
-            // CLEAR PREVIOUS GOOGLE BUTTON
+            const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+            if (!clientId) {
+                setErrors({
+                    form: 'Google Client ID is not configured.'
+                });
+                return false;
+            }
 
             googleButtonRef.current.innerHTML = '';
 
             window.google.accounts.id.initialize({
-
-                client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-
+                client_id: clientId,
                 callback: handleGoogleLogin
-
             });
-
-            // RENDER OFFICIAL GOOGLE BUTTON
 
             window.google.accounts.id.renderButton(
                 googleButtonRef.current,
@@ -354,36 +271,23 @@ function RegisterPage() {
             );
 
             return true;
-        };
-
-        // GOOGLE SCRIPT LOADS ASYNCHRONOUSLY
+        }
 
         interval = setInterval(() => {
-
             if (initializeGoogleSignIn()) {
                 clearInterval(interval);
             }
-
         }, 200);
 
-        return () => {
-            clearInterval(interval);
-        };
-
+        return () => clearInterval(interval);
     }, []);
 
     return (
-
         <main className="register-page">
-
             <div className="register-card">
 
-                {/* LEFT PROMOTIONAL SECTION */}
-
                 <section className="register-left">
-
                     <div className="visual-area">
-
                         <div className="network network-one"></div>
                         <div className="network network-two"></div>
                         <div className="network network-three"></div>
@@ -396,7 +300,6 @@ function RegisterPage() {
                         <div className="orbit-node node-six">◆</div>
 
                         <div className="main-logo">◇</div>
-
                     </div>
 
                     <div className="slide-indicators">
@@ -406,25 +309,18 @@ function RegisterPage() {
                     </div>
 
                     <div className="promo-content">
-
                         <h2>
                             Your Files. Securely Stored. Always Accessible.
                         </h2>
-
                         <p>
                             Store, manage, and share your files effortlessly
                             with NimbusVault. Access your important documents
-                            anytime, anywhere, with secure cloud storage.
+                            anytime, anywhere.
                         </p>
-
                     </div>
-
                 </section>
 
-                {/* RIGHT REGISTRATION SECTION */}
-
                 <section className="register-right">
-
                     <div className="register-form-container">
 
                         <h2>Register</h2>
@@ -433,28 +329,21 @@ function RegisterPage() {
                             Explore NimbusVault and manage your files securely.
                         </p>
 
-                        {/* REGISTRATION FORM */}
-
                         <form
                             className="register-form"
                             onSubmit={handleRegister}
                             noValidate
                         >
-
-                            {/* USERNAME */}
-
                             <div className="register-field">
-
                                 <label htmlFor="register-username">
                                     Username
                                 </label>
-
                                 <input
                                     id="register-username"
                                     type="text"
                                     placeholder="Enter your username"
                                     value={username}
-                                    onChange={(e) => {
+                                    onChange={e => {
                                         setUsername(e.target.value);
                                         setErrors(prev => ({
                                             ...prev,
@@ -463,35 +352,22 @@ function RegisterPage() {
                                         }));
                                     }}
                                     autoComplete="name"
-                                    aria-invalid={!!errors.username}
-                                    aria-describedby="username-error"
                                 />
-
                                 {errors.username && (
-                                    <small
-                                        id="username-error"
-                                        className="register-error"
-                                    >
+                                    <small className="register-error">
                                         {errors.username}
                                     </small>
                                 )}
-
                             </div>
 
-                            {/* EMAIL */}
-
                             <div className="register-field">
-
-                                <label htmlFor="register-email">
-                                    Email
-                                </label>
-
+                                <label htmlFor="register-email">Email</label>
                                 <input
                                     id="register-email"
                                     type="email"
                                     placeholder="Enter your email"
                                     value={email}
-                                    onChange={(e) => {
+                                    onChange={e => {
                                         setEmail(e.target.value);
                                         setErrors(prev => ({
                                             ...prev,
@@ -500,41 +376,28 @@ function RegisterPage() {
                                         }));
                                     }}
                                     autoComplete="email"
-                                    aria-invalid={!!errors.email}
-                                    aria-describedby="email-error"
                                 />
-
                                 {errors.email && (
-                                    <small
-                                        id="email-error"
-                                        className="register-error"
-                                    >
+                                    <small className="register-error">
                                         {errors.email}
                                     </small>
                                 )}
-
                             </div>
 
-                            {/* MOBILE NUMBER */}
-
                             <div className="register-field">
-
                                 <label htmlFor="register-mobile">
                                     Mobile number
                                 </label>
-
                                 <input
                                     id="register-mobile"
                                     type="tel"
                                     placeholder="Enter 10-digit mobile number"
                                     value={mobileNumber}
                                     maxLength={10}
-                                    onChange={(e) => {
-                                        const value =
-                                            e.target.value.replace(/\D/g, '');
-
-                                        setMobileNumber(value);
-
+                                    onChange={e => {
+                                        setMobileNumber(
+                                            e.target.value.replace(/\D/g, '')
+                                        );
                                         setErrors(prev => ({
                                             ...prev,
                                             mobileNumber: '',
@@ -543,41 +406,27 @@ function RegisterPage() {
                                     }}
                                     autoComplete="tel-national"
                                     inputMode="numeric"
-                                    aria-invalid={!!errors.mobileNumber}
-                                    aria-describedby="mobile-error"
                                 />
-
                                 {errors.mobileNumber && (
-                                    <small
-                                        id="mobile-error"
-                                        className="register-error"
-                                    >
+                                    <small className="register-error">
                                         {errors.mobileNumber}
                                     </small>
                                 )}
-
                             </div>
 
-                            {/* PASSWORD */}
-
                             <div className="register-field">
-
                                 <label htmlFor="register-password">
                                     Password
                                 </label>
 
                                 <div className="password-wrapper">
-
                                     <input
                                         id="register-password"
-                                        type={
-                                            showPassword ? 'text' : 'password'
-                                        }
+                                        type={showPassword ? 'text' : 'password'}
                                         placeholder="Enter your password"
                                         value={password}
-                                        onChange={(e) => {
+                                        onChange={e => {
                                             setPassword(e.target.value);
-
                                             setErrors(prev => ({
                                                 ...prev,
                                                 password: '',
@@ -586,50 +435,34 @@ function RegisterPage() {
                                             }));
                                         }}
                                         autoComplete="new-password"
-                                        aria-invalid={!!errors.password}
-                                        aria-describedby="password-error"
                                     />
 
                                     <button
                                         type="button"
                                         className="toggle-password"
                                         onClick={() =>
-                                            setShowPassword(!showPassword)
-                                        }
-                                        aria-label={
-                                            showPassword
-                                                ? 'Hide password'
-                                                : 'Show password'
+                                            setShowPassword(prev => !prev)
                                         }
                                     >
                                         {showPassword
                                             ? <EyeOff size={19} />
                                             : <Eye size={19} />}
                                     </button>
-
                                 </div>
 
                                 {errors.password && (
-                                    <small
-                                        id="password-error"
-                                        className="register-error"
-                                    >
+                                    <small className="register-error">
                                         {errors.password}
                                     </small>
                                 )}
-
                             </div>
 
-                            {/* CONFIRM PASSWORD */}
-
                             <div className="register-field">
-
                                 <label htmlFor="confirm-password">
                                     Confirm password
                                 </label>
 
                                 <div className="password-wrapper">
-
                                     <input
                                         id="confirm-password"
                                         type={
@@ -639,9 +472,8 @@ function RegisterPage() {
                                         }
                                         placeholder="Confirm your password"
                                         value={confirmPassword}
-                                        onChange={(e) => {
+                                        onChange={e => {
                                             setConfirmPassword(e.target.value);
-
                                             setErrors(prev => ({
                                                 ...prev,
                                                 confirmPassword: '',
@@ -649,43 +481,27 @@ function RegisterPage() {
                                             }));
                                         }}
                                         autoComplete="new-password"
-                                        aria-invalid={!!errors.confirmPassword}
-                                        aria-describedby="confirm-password-error"
                                     />
 
                                     <button
                                         type="button"
                                         className="toggle-password"
                                         onClick={() =>
-                                            setShowConfirmPassword(
-                                                !showConfirmPassword
-                                            )
-                                        }
-                                        aria-label={
-                                            showConfirmPassword
-                                                ? 'Hide confirm password'
-                                                : 'Show confirm password'
+                                            setShowConfirmPassword(prev => !prev)
                                         }
                                     >
                                         {showConfirmPassword
                                             ? <EyeOff size={19} />
                                             : <Eye size={19} />}
                                     </button>
-
                                 </div>
 
                                 {errors.confirmPassword && (
-                                    <small
-                                        id="confirm-password-error"
-                                        className="register-error"
-                                    >
+                                    <small className="register-error">
                                         {errors.confirmPassword}
                                     </small>
                                 )}
-
                             </div>
-
-                            {/* BACKEND / NETWORK ERROR */}
 
                             {errors.form && (
                                 <small
@@ -696,51 +512,33 @@ function RegisterPage() {
                                 </small>
                             )}
 
-                            {/* REGISTER BUTTON */}
-
                             <button
                                 type="submit"
                                 className="register-button"
                                 disabled={loading}
                             >
-                                {loading
-                                    ? 'Creating account...'
-                                    : 'Register now'}
+                                {loading ? 'Creating account...' : 'Register now'}
                             </button>
-
                         </form>
-
-                        {/* GOOGLE DIVIDER */}
 
                         <div className="register-divider">
                             <span>or continue with</span>
                         </div>
-
-                        {/* GOOGLE SIGN-IN BUTTON */}
 
                         <div
                             className="google-register-btn"
                             ref={googleButtonRef}
                         ></div>
 
-                        {/* LOGIN LINK */}
-
                         <p className="login-text">
-
                             Already have an account?
-
                             <Link to="/login"> Log in</Link>
-
                         </p>
 
                     </div>
-
                 </section>
-
             </div>
-
         </main>
-
     );
 }
 
