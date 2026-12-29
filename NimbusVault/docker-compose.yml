@@ -5,14 +5,14 @@ services:
     container_name: nimbus-postgres
     environment:
       POSTGRES_DB: nimbusvault
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: root
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U root -d nimbusvault"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d nimbusvault"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -23,8 +23,8 @@ services:
     entrypoint: ["/minio"]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: nimbus
-      MINIO_ROOT_PASSWORD: nimbus@123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -62,17 +62,17 @@ services:
         condition: service_started
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/nimbusvault
-      DB_USERNAME: root
-      DB_PASSWORD: root
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
 
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: nimbus
-      MINIO_SECRET_KEY: nimbus@123
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-nimbusvault-files}
 
       JWT_SECRET: ${JWT_SECRET}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
 
-      # Gmail SMTP Configuration
       MAIL_HOST: ${MAIL_HOST}
       MAIL_PORT: ${MAIL_PORT}
       MAIL_USERNAME: ${MAIL_USERNAME}
