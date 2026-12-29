@@ -6,6 +6,7 @@ import java.util.UUID;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -19,11 +20,17 @@ public class MailService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String appFrontendUrl;
+
+    @Value("${app.base-url:http://localhost:8080}")
+    private String baseUrl;
+
     // Password reset email link
     public void sendPasswordResetLink(String email, String token) {
 
         String resetLink =
-                "http://localhost:5173/reset-password?token=" + token;
+                appFrontendUrl + "/reset-password?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
 
@@ -47,7 +54,7 @@ public class MailService {
     public void sendEmailVerification(String email, String token) {
 
         String verificationLink =
-                "http://localhost:8080/api/v1/auth/verify-email?token=" + token;
+                baseUrl + "/api/v1/auth/verify-email?token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();
 
@@ -101,7 +108,7 @@ public class MailService {
         }
 
         String frontendUrl =
-                "http://localhost:5173/user/shared-with-me";
+                appFrontendUrl + "/user/shared-with-me";
 
         String viewLink =
                 frontendUrl + "?shareId=" + shareId + "&action=view";

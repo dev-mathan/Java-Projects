@@ -1,7 +1,6 @@
 
 package com.mathan.nimbusvault.service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -11,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mathan.nimbusvault.dto.request.PublicShareRequest;
 import com.mathan.nimbusvault.dto.response.PublicShareResponse;
+import com.mathan.nimbusvault.dto.response.SharedFileDownload;
 import com.mathan.nimbusvault.entity.FileEntity;
 import com.mathan.nimbusvault.entity.PublicFileShare;
 import com.mathan.nimbusvault.exception.PublicLinkExpiredException;
@@ -80,7 +80,7 @@ public class PublicFileShareService {
 
     // Access public sharing link
     @Transactional(readOnly = true)
-    public String accessPublicLink(String token) {
+    public SharedFileDownload accessPublicLink(String token) {
 
         PublicFileShare publicShare = publicFileShareRepository
                 .findByShareToken(token)
@@ -101,19 +101,11 @@ public class PublicFileShareService {
                     "This file is no longer available");
         }
 
-        long remainingSeconds = Duration.between(
-                now,
-                publicShare.getExpiresAt()
-        ).getSeconds();
-
-        int expirySeconds = (int) Math.max(
-                1,
-                Math.min(remainingSeconds, 604800)
-        );
-
-        return storageService.generatePresignedUrl(
-                file.getObjectName(),
-                expirySeconds
+        return new SharedFileDownload(
+                storageService.downloadFile(file.getObjectName()),
+                file.getFileName(),
+                file.getContentType(),
+                file.getSize()
         );
     }
 

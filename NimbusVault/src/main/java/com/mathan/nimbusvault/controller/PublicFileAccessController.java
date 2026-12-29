@@ -1,15 +1,19 @@
 
 package com.mathan.nimbusvault.controller;
 
-import java.net.URI;
+import java.nio.charset.StandardCharsets;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mathan.nimbusvault.dto.response.SharedFileDownload;
 import com.mathan.nimbusvault.service.PublicFileShareService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,10 +37,10 @@ public class PublicFileAccessController {
 
     @Operation(
         summary = "Access a publicly shared file",
-        description = "Validates the public sharing token and redirects to the file's presigned download URL. Expired or revoked links cannot be accessed."
+        description = "Validates the public sharing token and returns the file. Expired or revoked links cannot be accessed."
     )
     @GetMapping("/{token}")
-    public ResponseEntity<Void> accessPublicFile(
+    public ResponseEntity<InputStreamResource> accessPublicFile(
 
             @Parameter(
                 description = "Unique token from the public sharing URL",
@@ -45,12 +49,26 @@ public class PublicFileAccessController {
             )
             @PathVariable String token) {
 
-        String presignedUrl =
+        SharedFileDownload file =
                 publicFileShareService.accessPublicLink(token);
 
-        return ResponseEntity
-                .status(HttpStatus.FOUND)
-                .location(URI.create(presignedUrl))
-                .build();
+        MediaType mediaType;
+
+        try {
+            mediaType = MediaType.parseMediaType(file.contentType());
+        } catch (Exception e) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        }
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(file.size())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(file.fileName(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(new InputStreamResource(file.inputStream()));
     }
 }
