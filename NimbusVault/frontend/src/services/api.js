@@ -3,26 +3,26 @@ const API_BASE_URL = 'http://localhost:8080/api/v1';
 
 let refreshPromise = null;
 
-// Get authentication tokens
-const getAccessToken = () => localStorage.getItem('accessToken');
-const getRefreshToken = () => localStorage.getItem('refreshToken');
+// Get authentication tokens from the current tab
+const getAccessToken = () => sessionStorage.getItem('accessToken');
+const getRefreshToken = () => sessionStorage.getItem('refreshToken');
 
-// Save authentication tokens
+// Save authentication tokens in the current tab
 const saveTokens = (accessToken, refreshToken) => {
     if (accessToken) {
-        localStorage.setItem('accessToken', accessToken);
+        sessionStorage.setItem('accessToken', accessToken);
     }
 
     if (refreshToken) {
-        localStorage.setItem('refreshToken', refreshToken);
+        sessionStorage.setItem('refreshToken', refreshToken);
     }
 };
 
-// Clear only NimbusVault authentication data
+// Clear only the current tab's authentication data
 const clearAuthentication = () => {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('refreshToken');
+    sessionStorage.removeItem('user');
 };
 
 // Redirect to login
@@ -49,9 +49,7 @@ const refreshAccessToken = async () => {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-                refreshToken,
-            }),
+            body: JSON.stringify({ refreshToken }),
         }
     );
 
@@ -74,13 +72,12 @@ const refreshAccessToken = async () => {
 const apiRequest = async (endpoint, options = {}) => {
     const {
         headers: customHeaders = {},
+        responseType,
         ...requestOptions
     } = options;
 
     const makeRequest = async (token) => {
-        const headers = {
-            ...customHeaders,
-        };
+        const headers = { ...customHeaders };
 
         if (token) {
             headers.Authorization = `Bearer ${token}`;
@@ -88,8 +85,11 @@ const apiRequest = async (endpoint, options = {}) => {
 
         const isFormData = requestOptions.body instanceof FormData;
 
-        if (!isFormData && requestOptions.body !== undefined &&
-            !headers['Content-Type']) {
+        if (
+            !isFormData &&
+            requestOptions.body !== undefined &&
+            !headers['Content-Type']
+        ) {
             headers['Content-Type'] = 'application/json';
         }
 
@@ -108,7 +108,7 @@ const apiRequest = async (endpoint, options = {}) => {
 
     let response = await makeRequest(accessToken);
 
-    // If unauthorized, try refreshing the access token once
+    // Refresh access token once after an unauthorized response
     if (response.status === 401 && endpoint !== '/auth/refresh-token') {
         try {
             if (!refreshPromise) {
@@ -146,13 +146,11 @@ const apiRequest = async (endpoint, options = {}) => {
         throw new Error(errorMessage);
     }
 
-    // Handle responses with no content
     if (response.status === 204) {
         return null;
     }
 
-    // Return Blob for file downloads when requested
-    if (options.responseType === 'blob') {
+    if (responseType === 'blob') {
         return response.blob();
     }
 
@@ -165,10 +163,29 @@ const apiRequest = async (endpoint, options = {}) => {
     return response;
 };
 
-// Logout
-export const logout = () => {
-    clearAuthentication();
-    window.location.href = '/login';
+// Logout only from the current tab
+export const logout = async () => {
+    const accessToken = getAccessToken();
+    const refreshToken = getRefreshToken();
+
+    try {
+        if (accessToken && refreshToken) {
+            await fetch(`${API_BASE_URL}/auth/logout`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify({ refreshToken }),
+            });
+        }
+    } catch (error) {
+        console.error('Backend logout request failed:', error);
+    } finally {
+        // Always clear only this tab's authentication data
+        clearAuthentication();
+        window.location.href = '/login';
+    }
 };
 
 export default apiRequest;

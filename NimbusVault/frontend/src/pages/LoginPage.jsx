@@ -53,9 +53,9 @@ function LoginPage() {
             throw new Error('Authentication tokens were not received.');
         }
 
-        // Always use localStorage.
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
+        // Store authentication tokens in the current browser tab.
+        sessionStorage.setItem('accessToken', data.accessToken);
+        sessionStorage.setItem('refreshToken', data.refreshToken);
 
         try {
             const response = await fetch(
@@ -81,7 +81,8 @@ function LoginPage() {
                 throw new Error('User role was not found.');
             }
 
-            localStorage.setItem('user', JSON.stringify(user));
+            // Store profile separately for this tab.
+            sessionStorage.setItem('user', JSON.stringify(user));
 
             const from = location.state?.from;
             const requestedPath = from?.pathname || '';
@@ -108,30 +109,37 @@ function LoginPage() {
             } else {
                 throw new Error('Invalid user role.');
             }
+
         } catch (error) {
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('user');
+            // Clear only this tab's authentication.
+            sessionStorage.removeItem('accessToken');
+            sessionStorage.removeItem('refreshToken');
+            sessionStorage.removeItem('user');
+
             throw error;
         }
     }
 
     function handleEmailChange(event) {
         setEmail(event.target.value);
+
         setErrors(previous => ({
             ...previous,
             email: '',
             password: ''
         }));
+
         setMessage('');
     }
 
     function handlePasswordChange(event) {
         setPassword(event.target.value);
+
         setErrors(previous => ({
             ...previous,
             password: ''
         }));
+
         setMessage('');
     }
 
@@ -202,6 +210,7 @@ function LoginPage() {
                         <h1>
                             Your Files. Securely Stored. Always Accessible.
                         </h1>
+
                         <p>
                             Store, manage, and share your files effortlessly
                             with NimbusVault. Access your important documents
@@ -283,7 +292,8 @@ function LoginPage() {
                                     >
                                         {showPassword
                                             ? <EyeOff size={19} />
-                                            : <Eye size={19} />}
+                                            : <Eye size={19} />
+                                        }
                                     </button>
                                 </div>
 
@@ -319,8 +329,10 @@ function LoginPage() {
                             Don't have an account?
                             <Link to="/register"> Create account</Link>
                         </p>
+
                     </div>
                 </section>
+
             </div>
         </main>
     );

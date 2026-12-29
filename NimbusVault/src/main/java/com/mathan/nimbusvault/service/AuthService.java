@@ -186,27 +186,34 @@ public class AuthService {
         );
     }
 
-    // =========================================================
-    // LOGOUT
-    // =========================================================
+ // =========================================================
+ // LOGOUT
+ // =========================================================
 
-    @Transactional
-    public void logout(RefreshTokenRequest request, String email) {
+ @Transactional
+ public void logout(RefreshTokenRequest request, String email) {
 
-        RefreshToken refreshToken =
-                refreshTokenService.verifyRefreshToken(
-                        request.getRefreshToken());
+     RefreshToken refreshToken =
+             refreshTokenService.verifyRefreshToken(
+                     request.getRefreshToken());
 
-        if (!refreshToken.getUser().getEmail()
-                .equalsIgnoreCase(email)) {
+     User user = refreshToken.getUser();
 
-            throw new InvalidCredentialsException(
-                    "You cannot revoke another user's token");
-        }
+     if (!user.getEmail().equalsIgnoreCase(email)) {
 
-        refreshTokenService.revokeRefreshToken(refreshToken);
-    }
+         throw new InvalidCredentialsException(
+                 "You cannot revoke another user's token");
+     }
 
+     // Record logout activity.
+     activityLogService.logActivity(
+             user,
+             ActivityType.LOGOUT,
+             "User logged out successfully");
+
+     // Revoke the refresh token.
+     refreshTokenService.revokeRefreshToken(refreshToken);
+ }
     // =========================================================
     // CHECK EMAIL AND SEND PASSWORD RESET LINK
     // =========================================================

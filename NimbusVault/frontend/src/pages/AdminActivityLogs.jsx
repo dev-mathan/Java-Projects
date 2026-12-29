@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom';
 import apiRequest, { logout } from '../services/api';
 import './AdminDashboard.css';
 import './AdminActivityLogs.css';
+import './AdminUsers.css';
 
 function AdminActivityLogs() {
     const [activities, setActivities] = useState([]);
@@ -12,6 +13,7 @@ function AdminActivityLogs() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
+    // GET CURRENTLY LOGGED-IN ADMIN FROM THIS TAB
     const user = useMemo(() => {
         try {
             return JSON.parse(sessionStorage.getItem('user') || '{}');
@@ -20,6 +22,16 @@ function AdminActivityLogs() {
         }
     }, []);
 
+    const adminName =
+        user.name ||
+        user.fullName ||
+        user.username ||
+        user.email ||
+        'Administrator';
+
+    const adminInitial = adminName.charAt(0).toUpperCase();
+
+    // FETCH ACTIVITY LOGS
     const fetchActivities = useCallback(async () => {
         try {
             setLoading(true);
@@ -39,6 +51,7 @@ function AdminActivityLogs() {
         fetchActivities();
     }, [fetchActivities]);
 
+    // GET AVAILABLE ACTIVITY TYPES
     const activityTypes = useMemo(() => [
         'ALL',
         ...new Set(
@@ -48,6 +61,7 @@ function AdminActivityLogs() {
         )
     ], [activities]);
 
+    // SEARCH AND FILTER ACTIVITIES
     const filteredActivities = useMemo(() => {
         const search = searchTerm.toLowerCase().trim();
 
@@ -56,7 +70,7 @@ function AdminActivityLogs() {
                 const matchesSearch =
                     (activity.userEmail || '').toLowerCase().includes(search) ||
                     (activity.description || '').toLowerCase().includes(search) ||
-                    (activity.userId || '').toLowerCase().includes(search);
+                    String(activity.userId || '').toLowerCase().includes(search);
 
                 const matchesType =
                     selectedType === 'ALL' ||
@@ -69,6 +83,7 @@ function AdminActivityLogs() {
             );
     }, [activities, searchTerm, selectedType]);
 
+    // FORMAT DATE
     function formatDate(dateValue) {
         if (!dateValue) return 'N/A';
 
@@ -86,10 +101,12 @@ function AdminActivityLogs() {
         });
     }
 
+    // ACTIVITY BADGE STYLING
     function getActivityClass(type) {
         const normalizedType = (type || '').toLowerCase();
 
         if (normalizedType.includes('login')) return 'activity-login';
+        if (normalizedType.includes('logout')) return 'activity-logout';
         if (normalizedType.includes('upload')) return 'activity-upload';
         if (normalizedType.includes('download')) return 'activity-download';
         if (normalizedType.includes('share')) return 'activity-share';
@@ -107,7 +124,7 @@ function AdminActivityLogs() {
 
                 <div className="admin-logo">
                     <h2>NimbusVault</h2>
-                    <span>Admin Panel</span>
+                    <span>ADMIN PANEL</span>
                 </div>
 
                 <nav className="admin-nav">
@@ -152,17 +169,7 @@ function AdminActivityLogs() {
                 </nav>
 
                 <div className="admin-sidebar-footer">
-                    <p>Administrator</p>
-                    <p>{user.email || 'Admin Account'}</p>
-
-                    <button
-                        type="button"
-                        className="admin-logout"
-                        onClick={logout}
-                    >
-                        Sign Out
-                    </button>
-
+                    <p>Secure Cloud Storage</p>
                     <small>© 2026 NimbusVault</small>
                 </div>
 
@@ -179,15 +186,7 @@ function AdminActivityLogs() {
                         <p>Monitor and review user activities.</p>
                     </div>
 
-                    <div className="admin-account">
-                        <span className="admin-avatar">
-                            {(user.name || 'A').charAt(0).toUpperCase()}
-                        </span>
-
-                        <span>
-                            {user.name || 'Administrator'}
-                        </span>
-                    </div>
+                    
 
                 </header>
 
@@ -219,6 +218,7 @@ function AdminActivityLogs() {
                             onChange={event =>
                                 setSearchTerm(event.target.value)
                             }
+                            aria-label="Search activity logs"
                         />
 
                         <select
@@ -226,6 +226,7 @@ function AdminActivityLogs() {
                             onChange={event =>
                                 setSelectedType(event.target.value)
                             }
+                            aria-label="Filter activity type"
                         >
                             {activityTypes.map(type => (
                                 <option key={type} value={type}>

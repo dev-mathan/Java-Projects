@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import apiRequest, { logout } from '../services/api';
+import apiRequest from '../services/api';
 import './AdminDashboard.css';
 import './AdminUsers.css';
 
@@ -21,28 +21,6 @@ function AdminUsers() {
     const [quotaUnit, setQuotaUnit] = useState('GB');
     const [savingQuota, setSavingQuota] = useState(false);
     const [quotaError, setQuotaError] = useState('');
-
-    // GET CURRENTLY LOGGED-IN ADMIN
-    const storedUser = useMemo(() => {
-        try {
-            const userData =
-                sessionStorage.getItem('user') ||
-                localStorage.getItem('user');
-
-            return userData ? JSON.parse(userData) : {};
-        } catch {
-            return {};
-        }
-    }, []);
-
-    const adminName =
-        storedUser.name ||
-        storedUser.fullName ||
-        storedUser.username ||
-        storedUser.email ||
-        'Administrator';
-
-    const adminInitial = adminName.charAt(0).toUpperCase();
 
     // LOAD USERS
     const loadUsers = useCallback(async () => {
@@ -374,26 +352,6 @@ function AdminUsers() {
                     <div>
                         <h1>Users</h1>
                         <p>Search, review and manage every account</p>
-                    </div>
-
-                    <div className="admin-profile">
-
-                        <span className="users-admin-avatar">
-                            {adminInitial}
-                        </span>
-
-                        <span className="admin-account-name">
-                            {adminName}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="users-signout"
-                            onClick={logout}
-                        >
-                            Sign out
-                        </button>
-
                     </div>
 
                 </header>

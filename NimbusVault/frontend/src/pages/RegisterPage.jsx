@@ -175,9 +175,9 @@ function RegisterPage() {
                 );
             }
 
-            // Save tokens in localStorage.
-            localStorage.setItem('accessToken', data.accessToken);
-            localStorage.setItem('refreshToken', data.refreshToken);
+            // Store tokens in the current browser tab.
+            sessionStorage.setItem('accessToken', data.accessToken);
+            sessionStorage.setItem('refreshToken', data.refreshToken);
 
             try {
                 const profileResponse = await fetch(
@@ -203,8 +203,8 @@ function RegisterPage() {
                     throw new Error('User role was not found.');
                 }
 
-                // Save profile in localStorage.
-                localStorage.setItem('user', JSON.stringify(user));
+                // Store profile in the current tab.
+                sessionStorage.setItem('user', JSON.stringify(user));
 
                 if (user.role === 'ADMIN') {
                     navigate('/admin/dashboard', { replace: true });
@@ -215,9 +215,10 @@ function RegisterPage() {
                 }
 
             } catch (error) {
-                localStorage.removeItem('accessToken');
-                localStorage.removeItem('refreshToken');
-                localStorage.removeItem('user');
+                sessionStorage.removeItem('accessToken');
+                sessionStorage.removeItem('refreshToken');
+                sessionStorage.removeItem('user');
+
                 throw error;
             }
 

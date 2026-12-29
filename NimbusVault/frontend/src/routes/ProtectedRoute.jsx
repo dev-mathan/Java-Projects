@@ -4,8 +4,9 @@ import { Navigate, useLocation } from 'react-router-dom';
 function ProtectedRoute({ allowedRoles = [], children }) {
     const location = useLocation();
 
-    const accessToken = localStorage.getItem('accessToken');
-    const storedUser = localStorage.getItem('user');
+    // Read authentication data from this tab's session.
+    const accessToken = sessionStorage.getItem('accessToken');
+    const storedUser = sessionStorage.getItem('user');
 
     if (!accessToken || !storedUser) {
         return (
@@ -29,9 +30,10 @@ function ProtectedRoute({ allowedRoles = [], children }) {
             throw new Error('Invalid user data.');
         }
     } catch {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
+        // Clear only this tab's authentication data.
+        sessionStorage.removeItem('accessToken');
+        sessionStorage.removeItem('refreshToken');
+        sessionStorage.removeItem('user');
 
         return (
             <Navigate
@@ -42,6 +44,7 @@ function ProtectedRoute({ allowedRoles = [], children }) {
         );
     }
 
+    // Check whether the user's role is allowed.
     if (!allowedRoles.includes(user.role)) {
         if (user.role === 'ADMIN') {
             return <Navigate to="/admin/dashboard" replace />;

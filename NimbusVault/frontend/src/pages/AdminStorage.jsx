@@ -23,6 +23,7 @@ function AdminStorage() {
         storedUser.name ||
         storedUser.fullName ||
         storedUser.username ||
+        storedUser.email ||
         'Admin';
 
     const adminInitial = adminName.charAt(0).toUpperCase();
@@ -172,17 +173,7 @@ function AdminStorage() {
                 </nav>
 
                 <div className="admin-sidebar-footer">
-                    <p>Administrator</p>
-                    <p>{storedUser.email || 'Admin Account'}</p>
-
-                    <button
-                        type="button"
-                        className="admin-logout"
-                        onClick={logout}
-                    >
-                        Sign Out
-                    </button>
-
+                    <p>Secure Cloud Storage</p>
                     <small>© 2026 NimbusVault</small>
                 </div>
 
@@ -196,15 +187,12 @@ function AdminStorage() {
 
                     <div>
                         <h1>Storage Management</h1>
-                        <p>Monitor storage usage and allocation across user accounts.</p>
+                        <p>
+                            Monitor storage usage and allocation across user accounts.
+                        </p>
                     </div>
 
-                    <div className="admin-account">
-                        <span className="admin-avatar">
-                            {adminInitial}
-                        </span>
-                        <span>{adminName}</span>
-                    </div>
+                   
 
                 </header>
 
